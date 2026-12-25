@@ -131,12 +131,14 @@ dialog .primary{margin-top:10px;font-size:16px;min-height:50px}
  .divider{margin:0 6px 0 10px;height:20px}
  .streak{font-size:12px;padding:6px 10px 6px 6px;gap:2px}
  .streak svg{width:18px}
- main{padding:28px 0}
+ main{justify-content:flex-start;padding:14px 0 24px}
+ .intro{gap:2px}
+ #dial{height:var(--size)}
  h1{font-size:clamp(24px,7.1vw,32px)}
  #edit{max-width:78vw}
  #edit svg{width:16px;left:calc(100% + 8px)}
  .subtitle{font-size:13px;gap:7px}
- #scene{margin:16px 0 4px}
+ #scene{margin:6px 0 4px}
  #neighbors{width:calc(var(--size) * 4.4)}
  #days{gap:1.4vw}
  .day{width:min(10.3vw,39px)}
@@ -144,7 +146,7 @@ dialog .primary{margin-top:10px;font-size:16px;min-height:50px}
  #legend{font-size:12px;gap:12px;min-height:36px}
  #legend span{gap:5px}
  .overview #scene,#far{height:min(159vw,60svh)}
- .overview #scene{margin:22px 0 12px}
+ .overview #scene{margin:6px 0 12px}
  .overview #map{width:100%}
  dialog{padding:26px 22px}
 }
@@ -257,3 +259,131 @@ body:has(dialog[open]){overflow:hidden}
  #note{position:relative;right:auto;bottom:auto;width:min(85vw,348px);margin:24px auto 4px;padding-top:20px;border-top:1px solid var(--line)}
 }
 
+
+/* Reserve the real height of the text and controls, then fit the ring in the remaining space. */
+@media(max-width:990px),(max-height:540px){
+ :root{--bar:clamp(46px,7dvh,64px)}
+ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ main{flex:1;min-height:0;justify-content:flex-start;padding:clamp(6px,1.5dvh,15px) 0 max(8px,env(safe-area-inset-bottom))}
+ .intro,#controls,#note{flex:none}
+ .intro{gap:2px}
+ .subtitle,#yearNav{height:26px}
+ #scene,.overview #scene{container-type:size;flex:1;min-height:0;height:auto;margin:5px 0 2px}
+ #near{--size:min(94cqw,100cqh,460px);height:var(--size)}
+ #dial{height:var(--size)}
+ #far,.overview #far{height:100%}
+ #neighbors{width:calc(4.4 * var(--size))}
+ #eyebrow{font-size:max(9px,3cqw)}
+ #zone{font-size:max(10px,3.42cqw)}
+ .day{gap:4px}
+ #action,#launch{margin-top:clamp(8px,1.5dvh,16px)}
+ #action{min-height:clamp(40px,5.7dvh,54px)}
+ #zoom{margin-top:3px;height:34px}
+ .waiting #zoom,.overview #zoom{margin-top:9px;height:clamp(40px,5.7dvh,50px)}
+ #note{width:min(88vw,334px);display:grid;grid-template-columns:1fr auto;align-items:center;margin:8px 0 0;padding-top:7px}
+ #noteTitle{font-size:10px;letter-spacing:.09em}
+ #readWeek{grid-area:1/2;font-size:12px;padding:4px 0}
+ #readWeek svg{display:none}
+ #ink,#credit{grid-column:1/-1}
+ #ink{margin:5px 0}
+ #ink svg{max-height:16dvh}
+ #credit{font-size:12px;line-height:1.25}
+ dialog{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:990px) and (max-height:700px){
+ h1{font-size:21px}
+ #note{margin-top:4px;padding-top:3px}
+ #ink{margin:2px 0}
+ #ink svg{max-height:14dvh}
+ .day strong{width:28px;height:28px;font-size:13px}
+ .day{font-size:12px;gap:2px}
+ #action,.waiting #zoom{font-size:16px}
+ #zoom{height:30px;margin-top:2px;font-size:14px}
+ #credit{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ :root{--bar:40px}
+ main{display:grid;grid-template-columns:46% 54%;grid-template-rows:auto auto auto;align-content:center;justify-items:center;padding:4px 0}
+ body main #scene{grid-area:1/1/4/2;height:calc(100dvh - 54px);margin:0;overflow:hidden}
+ .intro,#controls,#note{grid-column:2;max-width:96%}
+ h1{font-size:18px}
+ #edit{max-width:40vw}
+ .subtitle{font-size:11px;height:20px}
+ #days{gap:3px}
+ .day{width:33px;font-size:11px;gap:2px}
+ .day strong{width:25px;height:25px}
+ #action,.waiting #zoom,.overview #zoom{font-size:14px;min-height:32px;height:32px;margin-top:5px}
+ #launch{margin-top:4px;font-size:12px}
+ #zoom{height:26px;font-size:13px}
+ #note{max-width:46vw;margin-top:3px;padding-top:2px}
+ #ink{margin:2px 0}
+ #ink svg{max-height:18dvh}
+ #credit{font-size:10px}
+ #legend{gap:8px;font-size:11px}
+ .overview main{display:flex;align-items:center}
+ .overview main #scene{flex:1;height:auto;overflow:visible}
+ .overview #controls,.overview .intro{flex-direction:row;gap:20px}
+ .overview #zoom{min-width:0;font-size:12px}
+ .overview #legend{min-height:26px}
+}
+@media(max-width:990px),(max-height:540px){
+ #goal{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ #zone{font-size:min(4.2cqw,14px)}
+ #eyebrow{font-size:min(3.65cqw,12px)}
+ #note{margin-top:clamp(5px,1.4dvh,16px)}
+}
+@media(max-width:990px) and (orientation:portrait){
+ body:not(.overview) #scene{max-height:min(107vw,500px)}
+ #near{--size:min(107cqw,100cqh,500px)}
+ #dial{left:50%;right:auto;transform:translateX(-50%)}
+ #note{margin-bottom:auto}
+ .overview #scene{max-height:none}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .overview .intro{gap:36px}
+ #goal{-webkit-line-clamp:1}
+ #note{margin-top:3px}
+ #legend{gap:5px}
+ .overview #zoom{padding:0 6px;gap:4px}
+}
+
+/* Independent habit trackers */
+#rings{padding:9px 14px;border:1px solid var(--line);border-radius:24px;margin-right:10px;font-weight:650;font-size:14px}
+#rings svg{width:17px;height:17px;color:var(--orange)}
+#rings:hover{background:var(--soft)}
+#target{font-size:3.6cqw;line-height:1;font-weight:700;color:var(--accent)}
+#face{gap:1.6cqw}
+.waiting #face{gap:1.1cqw}
+#collection{width:480px;overscroll-behavior:contain}
+#collection h2{margin-bottom:6px}
+#periodNow{font-size:14px;color:var(--number)}
+#newRing{margin:19px 0 17px;min-height:44px}
+#newRing svg{width:18px}
+#ringList{display:grid;gap:12px}
+.ringRow{display:grid;gap:11px;padding:16px;border-radius:16px;border:1px solid var(--line);text-align:left;justify-content:stretch}
+.ringRow[aria-pressed=true],.ringRow:hover{border-color:var(--orange);background:var(--soft)}
+.rowHead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px}
+.rowHead strong{overflow-wrap:anywhere}
+.rowHead b{font-size:13px;color:var(--accent);white-space:nowrap}
+.rowStats{color:var(--number);font-size:12px}
+.rowProgress{display:flex;gap:4px}
+.rowProgress i{height:7px;border-radius:5px;background:var(--wire);flex:1}
+.rowProgress .filled{background:var(--orange)}
+#types{border:none;margin:20px 0 0;padding:0;display:flex;gap:8px;min-width:0}
+#types legend{font-size:15px;font-weight:650;padding:0;margin-bottom:8px}
+#types label{flex:1;display:flex;gap:7px;align-items:center;border-radius:14px;border:1px solid var(--wire);padding:13px 9px;cursor:pointer}
+#types input{margin:0;accent-color:var(--orange)}
+#types label:has(:checked){border-color:var(--orange);background:var(--soft)}
+#types small{display:block;font-size:12px;color:var(--number);font-weight:500;margin-top:3px}
+@media(max-width:620px){
+ #home{font-size:0;gap:0}
+ #rings{margin-right:6px;font-size:12px;padding:8px;gap:5px}
+ #rings svg{width:14px}
+ #collection{padding:22px 16px}
+ .ringRow{padding:13px 11px}
+ #types label{padding:11px 6px;font-size:14px}
+}
+@media(max-width:360px){
+ #rings svg{display:none}
+ #types small{font-size:11px}
+}

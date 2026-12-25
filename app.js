@@ -36,36 +36,57 @@ const weekTotal = m => dayNames.filter((_,i) => status(monday(m)+i,yearOf(m))===
 const pad = n => String(n).padStart(2, '0');
 const list = (count, fn) => Array.from({length:count}, (_, i) => fn(i)).join('');
 
-const storeKey = 'zinciri-kirma.v1';
+const storeKey = 'zinciri-kirma.v2';
 let today = localTime().day;
 let selected = currentWeek();
 let year = yearOf(currentWeek());
 let overview = false;
 let volatile = false;
-const fresh = () => ({start:startDay, theme:'light', goal:'Her gün 20 sayfa oku', days:{}, reduced:false});
-function unavailable() {
-  volatile = true;
-  $('warning').hidden = false;
+function fresh(old={}) {
+  const item={id:'first',start:startDay,goal:old.goal||'Her gün 20 sayfa oku',days:old.days||{},type:'weekly'};
+  return {theme:old.theme||'light', reduced:!!old.reduced, active:item.id, items:[item]};
 }
-function read() {
+function read(){
   try {
-    const value = JSON.parse(localStorage.getItem(storeKey));
-    if (value && Number.isInteger(value.start) && typeof value.goal === 'string' && value.days) {
-      return {...fresh(),...value,start:startDay};
-    }
-  } catch { unavailable(); }
-  return null;
+    const stored=JSON.parse(localStorage.getItem(storeKey));
+    if(stored?.items?.length) return stored;
+    return fresh(JSON.parse(localStorage.getItem('zinciri-kirma.v1'))||{});
+  } catch {
+    volatile=true;
+    $('warning').hidden=false;
+    return null;
+  }
 }
-let state = read() || fresh();
-function save() {
+let data=read()||fresh();
+const activeItem=()=>data.items.find(item=>item.id===data.active)||data.items[0];
+let state=activeItem();
+function refresh(id=state.id){
+  if(!volatile) data=read()||data;
+  data.active=id;
+  state=activeItem();
+}
+function save(){
   try {
-    if (!volatile) localStorage.setItem(storeKey, JSON.stringify(state));
-  } catch { unavailable(); }
+    data.active=state.id;
+    if(!volatile) localStorage.setItem(storeKey,JSON.stringify(data));
+  } catch {
+    volatile=true;
+    $('warning').hidden=false;
+  }
 }
 save();
+const threshold=item=>item.type==='daily'?7:4;
+const typeName=item=>item.type==='daily'?'Günlük':'Haftalık';
+function progress(item,day){
+  const first=monday(day);
+  let count=0;
+  for(let n=first;n<=Math.min(first+6,today);n++)
+    if(n>=item.start && item.days[n]) count++;
+  return count;
+}
 
 function setTheme() {
-  const dark=state.theme==='dark';
+  const dark=data.theme==='dark';
   document.documentElement.classList.toggle('dark',dark);
   document.querySelector('meta[name="theme-color"]').content=dark?'#17191d':'#fcfbf7';
   $('theme').innerHTML=icon(dark?'sun':'moon');
@@ -73,23 +94,23 @@ function setTheme() {
   $('theme').setAttribute('aria-label',$('theme').title);
 }
 $('theme').onclick=()=>{
-  if (!volatile) state=read() || state;
-  state.theme=state.theme==='dark'?'light':'dark';
+  refresh();
+  data.theme=data.theme==='dark'?'light':'dark';
   save();
   setTheme();
 };
 
 function status(n, y=yearOf(n)) {
-  if (n<startDay || n>today || yearOf(n)!==y) return 'idle';
+  if (n<state.start || n>today || yearOf(n)!==y) return 'idle';
   if (state.days[n]) return 'done';
   if (n === today) return 'now';
   return n >= state.start && n < today ? 'miss' : 'idle';
 }
 const labels = {idle:'Boş', now:'Bugün', done:'Yapıldı', miss:'Kaçırıldı'};
-function streak() {
-  let n = state.days[today] ? today : today - 1;
+function streak(item=state) {
+  let n = item.days[today] ? today : today - 1;
   let count = 0;
-  while (n>=startDay && state.days[n--]) count++;
+  while (n>=item.start && item.days[n--]) count++;
   return count;
 }
 
@@ -113,9 +134,11 @@ function segments(m, r, w, palette, raysAt = r * 1.28, example = -1, rotation = 
     const key = example < 0 ? status(monday(m)+i,yearOf(m)) : i < example ? 'done' : 'idle';
     const color = palette[key];
     const tip = key === 'now' ? w * 1.12 : w;
-    if (i < 4) {
+    const slices=state.type==='daily' && example<0 ? 7 : 4;
+    if (i < slices) {
+      const step=360/slices;
       const gap = (w/r)*30 + (r>100 ? 1.8 : 3.4);
-      const arc = 'M'+xy(i*90+gap,r)+'A'+r+' '+r+' 0 0 1 '+xy((i+1)*90-gap,r);
+      const arc = 'M'+xy(i*step+gap,r)+'A'+r+' '+r+' 0 0 1 '+xy((i+1)*step-gap,r);
       return '<path d="'+arc+'" stroke="'+color+'" stroke-width="'+tip+'"/>';
     }
     const a = (i-5)*32 + rotation;
@@ -201,7 +224,7 @@ function drawWeek() {
   }
   $('days').innerHTML = list(7,i => {
     const n=monday(selected)+i, key=status(n,yearOf(selected));
-    const outside=n<selected || n>weekEnd(selected);
+    const outside=n<selected || n>weekEnd(selected) || n<state.start;
     const focus=!outside && n===Math.max(today,startDay);
     const content = key==='done' ? icon('check') : key==='miss' ? icon('close') : asDate(n).getUTCDate();
     return '<div class="day '+key+(focus?' today':'')+(outside?' outside':'')+'" title="'+shortDate(n)+' · '+labels[key]+'"><span>'+dayNames[i]+'</span><strong>'+content+'</strong><span class="sr">'+labels[key]+'</span></div>';
@@ -242,7 +265,7 @@ function loopPoints(count) {
   return [[0,0], ...lobe(-1,26), ...lobe(1,count-27)];
 }
 
-const portrait = matchMedia('(max-width:760px)');
+const portrait = matchMedia('(max-width:760px) and (orientation:portrait)');
 function drawYear() {
   const start = jan1(year), end = jan1(year+1);
   const count = weekNo(end-1);
@@ -254,7 +277,7 @@ function drawYear() {
   $('after').disabled = year >= 9998;
   let best=0, run=0, total=0;
   for(let d=start;d<end;d++) {
-    run = d<=today && state.days[d] ? run+1 : 0;
+    run = d>=state.start && d<=today && state.days[d] ? run+1 : 0;
     best = Math.max(best,run);
     if(run) total++;
   }
@@ -270,6 +293,7 @@ function drawYear() {
     const [x,y]=pos(points[i]);
     const active=m===currentWeek();
     const complete=weekTotal(m);
+    const met=progress(state,m)>=threshold(state) && complete>0;
     const title=(i+1)+'. hafta, '+range(m)+', '+complete+' gün tamamlandı';
     const [u,v]=points[i];
     const angle=(vertical?90:0) + (i===0 ? 0 :
@@ -277,9 +301,9 @@ function drawYear() {
     return '<g role="button" tabindex="0" data-week="'+m+'" aria-label="'+title+'" transform="translate('+x+' '+y+')"><title>'+title+'</title>'+
       circle(31,active?'var(--soft)':'var(--paper)','class="hit"')+
       (active ? circle(35,'none','stroke="#f36a21" stroke-width="3"'):'')+
-      (complete >= 4 ? circle(21,'url(#hatch)') : '')+
+      (met ? circle(21,'url(#hatch)') : '')+
       segments(m,26,5,small,38,-1,angle)+
-      text(0,8,i+1,24,complete>=4?'#71320b':active?'var(--accent)':'var(--number)',730)+'</g>';
+      text(0,8,i+1,24,met?'#71320b':active?'var(--accent)':'var(--number)',730)+'</g>';
   });
   $('map').innerHTML = svg(vertical?'-375 -790 750 1580':'-790 -375 1580 750',art);
 }
@@ -289,9 +313,12 @@ function render() {
   document.body.classList.toggle('waiting',!overview && today<startDay && selected===currentWeek());
   $('launch').hidden=true;
   $('legend').querySelector('.now').textContent=today<startDay?'Başlangıç':'Bugün';
-  document.body.classList.toggle('reduced',state.reduced);
+  document.body.classList.toggle('reduced',data.reduced);
   document.body.classList.toggle('overview',overview);
   $('goal').textContent = state.goal;
+  const count=progress(state,selected), needed=threshold(state);
+  $('target').textContent=typeName(state)+' · '+Math.min(count,needed)+'/'+needed+' gün'+(count>=needed?' ✓':'');
+  if ($('collection').open) renderList();
   $('streak').textContent = streak()+' gün';
   $('when').hidden = $('days').hidden = overview;
   $('legend').hidden = $('yearNav').hidden = !overview;
@@ -303,7 +330,7 @@ function render() {
   renderNote();
 }
 // Keep the selected week under the camera while changing scale.
-const reducedMotion = () => state.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () => data.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function switchView(out) {
   const near=$('near'), far=$('far');
   const intro=document.querySelector('.intro');
@@ -367,8 +394,8 @@ $('action').onclick = () => {
     today = day;
     return openWeek(currentWeek());
   }
-  if (!volatile) state=read() || state;
-  if (day<startDay) return;
+  refresh();
+  if (day<state.start) return;
   if (state.days[today]) delete state.days[today];
   else state.days[today]=true;
   save();
@@ -383,20 +410,67 @@ $('help').onclick = () => {
     '<g transform="translate('+(36+i*72)+' 43)">'+segments(0,22,4,small,28,[1,2,3,4,7][i])+'</g>'));
   $('guide').showModal();
 };
-$('edit').onclick = $('config').onclick = () => {
-  $('name').value=state.goal;
-  $('motion').checked=state.reduced;
+function renderList(){
+  const day=Math.max(startDay,today);
+  $('periodNow').textContent='Haftalık ilerleme · '+shortDate(monday(day))+' – '+shortDate(monday(day)+6);
+  $('ringList').replaceChildren();
+  for(const item of data.items){
+    const count=progress(item,day), goal=threshold(item);
+    const total=Object.keys(item.days).filter(d=>+d>=Math.max(item.start,jan1(yearOf(day))) && +d<=today && item.days[d]).length;
+    const row=document.createElement('button');
+    row.className='ringRow';
+    row.setAttribute('aria-pressed',String(item.id===state.id));
+    row.innerHTML='<span class="rowHead"><strong></strong><b></b></span><span class="rowProgress"></span><span class="rowStats"></span>';
+    row.querySelector('strong').textContent=item.goal;
+    row.querySelector('b').textContent=typeName(item)+' · '+Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'');
+    row.querySelector('.rowProgress').innerHTML=list(goal,i=>'<i class="'+(i<count?'filled':'')+'"></i>');
+    row.querySelector('.rowStats').textContent='Bu hafta '+count+' gün · Bu yıl '+total+' gün · Seri '+streak(item)+' gün';
+    row.onclick=()=>{
+      refresh(item.id);
+      save();
+      $('collection').close();
+      openWeek(currentWeek());
+    };
+    $('ringList').append(row);
+  }
+}
+$('rings').onclick=()=>{
+  renderList();
+  $('collection').showModal();
+  $('collection').scrollTop=0;
+};
+let editingId=null;
+function openEditor(create){
+  editingId=create?null:state.id;
+  $('prefTitle').textContent=create?'Yeni halka':'Halka ayarları';
+  $('name').value=create?'':state.goal;
+  $('form').elements.type.value=create?'weekly':state.type;
+  $('typeInfo').textContent=create?'Takip en erken 1 Ocak 2027’de başlar. Daha sonra eklediğin halkalarda önceki günler boş kalır.':'Türü değiştirirsen geçmiş günlerin korunur ve haftalar yeni hedefe göre değerlendirilir.';
+  $('motion').checked=data.reduced;
+  $('motion').parentElement.hidden=create;
+  $('form').querySelector('button').textContent=create?'Halka oluştur':'Kaydet';
   $('prefs').showModal();
   $('name').select();
-};
-$('form').onsubmit = e => {
+}
+$('newRing').onclick=()=>{ $('collection').close();openEditor(true); };
+$('edit').onclick=$('config').onclick=()=>openEditor(false);
+$('form').onsubmit=e=>{
   e.preventDefault();
-  if (!volatile) state=read() || state;
-  state.goal=$('name').value.trim();
-  state.reduced=$('motion').checked;
+  const goal=$('name').value.trim(),type=$('form').elements.type.value;
+  if(!goal) return;
+  refresh(editingId||state.id);
+  if(editingId){
+    state.goal=goal;
+    state.type=type;
+    data.reduced=$('motion').checked;
+  }else{
+    state={id:crypto.randomUUID?.() || String(Date.now()),goal,type,start:Math.max(startDay,localTime().day),days:{}};
+    data.items.push(state);
+  }
   save();
   $('prefs').close();
-  render();
+  if(editingId) render();
+  else openWeek(currentWeek());
 };
 document.querySelectorAll('.dismiss').forEach(button => button.onclick=()=>button.closest('dialog').close());
 document.querySelectorAll('dialog').forEach(dialog => dialog.onclick = e => {
@@ -502,7 +576,8 @@ function tick() {
 }
 window.addEventListener('storage', e=>{
   if ((e.key===storeKey || !e.key) && !volatile) {
-    state=read() || fresh();
+    data=read()||fresh();
+    state=activeItem();
     render();
   }
 });

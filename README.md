@@ -10,11 +10,20 @@ Günlük bir hedefi haftalık halkalarla izleyen, Türkçe bir web uygulaması. 
 - Günlük hedefinize ulaştığınızda **Yapıldı** düğmesine basın. Gece yarısına kadar işlemi geri alabilirsiniz.
 - **Tüm zinciri gör** düğmesiyle yıla bakın. Yılı oklarla değiştirin. Bir hafta seçerek ayrıntılarını açın.
 
+## Halkalarım
+
+**Halkalarım → Yeni halka** ile bir ad ve tür seçin. Her hedefin kendi günleri, yıllık zinciri ve kesintisiz gün serisi bulunur. Listedeki bir hedefi seçtiğinizde yalnızca o hedefin kaydını düzenlersiniz. Tema ve animasyon tercihi tüm hedeflere uygulanır.
+
+- **Haftalık** hedefte pazartesiden pazara en az dört gün yeterlidir. Ek günler de toplamda sayılır.
+- **Günlük** hedefte yedi günün tamamı gerekir. Her gün eşit bir dilimle gösterilir.
+- Hafta ortasında eklenen hedeflerde geriye dönük eksik gün oluşmaz. Kısa ilk haftada da başarı eşiği aynı kalır. Seri, hedef türünden bağımsız olarak kesintisiz gün sayısını gösterir.
+- Kalem simgesiyle adı ve türü düzenleyebilirsiniz. Tür değişikliği eski işaretleri korur ve haftalık başarıyı yeniden hesaplar.
+
 ## Günler ve haftalar
 
 Takip 1 Ocak 2027 Cuma günü Türkiye saatiyle 00.00’da başlar. Bu tarihe kadar başlangıca kalan süre görünür. Ardından günlük sayaç ve **Yapıldı** düğmesi etkinleşir. Yıllık gösterge bugünü de sayar. 1 Ocak’ta 365/365, 31 Aralık’ta 1/365 gösterir. Saat, cihazın saatinden alınır ve `Europe/Istanbul` saat dilimine çevrilir. Her gün 00.00'da yeni gün başlar. Sayfa kapalıyken geçen günlerin durumu yeniden açılışta hesaplanır.
 
-Pazartesiden perşembeye kadar olan günler, sağ üstten başlayıp saat yönünde ilerleyen dört çeyreğe karşılık gelir. Cuma, cumartesi ve pazar soldan sağa üç kısa çizgiyle gösterilir. Tamamlanan günler turuncu, kaçırılan günler kırmızıdır. Dört veya daha fazla gün tamamlanınca yıllık görünümde halkanın içi taranır.
+Haftalık türde pazartesiden perşembeye kadar olan günler, sağ üstten başlayıp saat yönünde ilerleyen dört çeyreğe karşılık gelir. Cuma, cumartesi ve pazar soldan sağa üç kısa çizgiyle gösterilir. Tamamlanan günler turuncu, kaçırılan günler kırmızıdır. Seçilen türün hedefi tamamlanınca yıllık görünümde halkanın içi taranır.
 
 Takvim yılının ilk gününü içeren hafta 1. halkadır. Sonraki halkalar pazartesi günleri başlar. 2027’de ilk halka 1–3 Ocak’ı, ikinci halka 4–10 Ocak’ı kapsar. 53. halka 31 Aralık’ta biter. Yıllık istatistikler yalnızca ilgili takvim yılını kapsar.
 
@@ -30,7 +39,7 @@ Türkçe kaynaklar arasında [BKM Kitap](https://www.bkmkitap.com/blog/moral-ve-
 
 ## Kayıtlar
 
-Hedef, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v1` anahtarıyla JSON olarak yazılır. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Uygulama bu kayıtları bir sunucuya göndermez. Site verilerini silmek kayıtları da siler. Veriler cihazlar, tarayıcılar veya yerel dosya ile yayımlanan site arasında aktarılmaz. Kalıcı takip için uygulamayı hep aynı site adresinden kullanın.
+Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Uygulama bu kayıtları bir sunucuya göndermez. Site verilerini silmek kayıtları da siler. Veriler cihazlar, tarayıcılar veya yerel dosya ile yayımlanan site arasında aktarılmaz. Kalıcı takip için uygulamayı hep aynı site adresinden kullanın.
 
 ## GitHub Pages
 
