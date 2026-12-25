@@ -85,6 +85,22 @@ function progress(item,day){
   return count;
 }
 
+function toggleTools(open) {
+  $('more').setAttribute('aria-expanded',String(open));
+}
+$('more').onclick=()=>toggleTools($('more').getAttribute('aria-expanded')!=='true');
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#more')) toggleTools(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && $('more').getAttribute('aria-expanded')==='true'){
+    toggleTools(false);
+    $('more').focus();
+  }
+});
+document.addEventListener('focusin',e=>{
+  if(!e.target.closest('#more,#tools')) toggleTools(false);
+});
 function setTheme() {
   const dark=data.theme==='dark';
   document.documentElement.classList.toggle('dark',dark);
@@ -316,6 +332,7 @@ function render() {
   document.body.classList.toggle('reduced',data.reduced);
   document.body.classList.toggle('overview',overview);
   $('goal').textContent = state.goal;
+  $('goal').classList.toggle('long',state.goal.length>26);
   const count=progress(state,selected), needed=threshold(state);
   $('target').textContent=typeName(state)+' · '+Math.min(count,needed)+'/'+needed+' gün'+(count>=needed?' ✓':'');
   if ($('collection').open) renderList();
@@ -581,6 +598,15 @@ window.addEventListener('storage', e=>{
     render();
   }
 });
+function fitViewport(){
+  const viewport=window.visualViewport;
+  if (viewport && viewport.scale!==1) return;
+  const height=Math.floor(Math.min(window.innerHeight,viewport?.height||window.innerHeight));
+  document.documentElement.style.setProperty('--screen',height+'px');
+}
+fitViewport();
+window.addEventListener('resize',fitViewport);
+window.visualViewport?.addEventListener('resize',fitViewport);
 window.addEventListener('pageshow',tick);
 document.addEventListener('visibilitychange',tick);
 render();

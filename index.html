@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#fcfbf7">
   <title>Zinciri Kırma · Günlük alışkanlık takibi</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="quotes.js"></script>
   <script defer src="hand.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -36,9 +36,12 @@
       <button id="rings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><circle cx="7" cy="17" r="4"/><circle cx="17" cy="17" r="4"/></svg>Halkalarım</button>
       <div class="streak" title="Güncel seri"><svg><use href="#flame"/></svg><span id="streak"></span></div>
       <div class="divider"></div>
+      <button id="more" class="icon" aria-label="Menü" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div id="tools">
       <button class="icon" id="theme" aria-label="Koyu temaya geç"></button>
       <button class="icon" id="help" title="Nasıl çalışır?" aria-label="Nasıl çalışır?"><svg><use href="#question"/></svg></button>
       <button class="icon" id="config" title="Ayarlar" aria-label="Ayarlar"><svg><use href="#settings"/></svg></button>
+      </div>
     </div>
   </header>
   <div id="warning" role="alert" hidden>Tarayıcı kayda izin vermiyor. Değişiklikler bu sayfa kapanana kadar saklanacak.</div>
