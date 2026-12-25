@@ -1,0 +1,512 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const icon = name => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
+const dayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const msPerDay = 86400000;
+const turkey = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+});
+
+// Serial numbers represent civil dates in Istanbul, independent of the device zone.
+function localTime(now = new Date()) {
+  const parts = {};
+  for (const {type, value} of turkey.formatToParts(now)) parts[type] = Number(value);
+  const {year, month, day, hour, minute, second} = parts;
+  return {day: Date.UTC(year, month - 1, day) / msPerDay,
+    left: 86400 - (hour * 3600 + minute * 60 + second)};
+}
+
+const asDate = n => new Date(n * msPerDay);
+const monday = n => n - ((n + 3) % 7);
+// Split weeks at New Year so every January and December day belongs to its calendar year.
+const jan1 = y => Date.UTC(y,0,1)/msPerDay;
+const startDay = jan1(2027);
+const yearOf = n => asDate(n).getUTCFullYear();
+const weekStart = n => Math.max(monday(n),jan1(yearOf(n)));
+const weekEnd = n => Math.min(monday(n)+6,jan1(yearOf(n)+1)-1);
+const weekNo = n => 1 + (monday(n)-monday(jan1(yearOf(n))))/7;
+const currentWeek = () => weekStart(Math.max(startDay,today));
+const longDate = n => format(n,{dateStyle:'long'})+', '+format(n,{weekday:'long'});
+const format = (n, options) => asDate(n).toLocaleDateString('tr-TR', {timeZone:'UTC', ...options});
+const shortDate = n => format(n, {day:'numeric', month:'short'});
+const range = m => shortDate(m) + (m===weekEnd(m) ? '' : ' – ' + shortDate(weekEnd(m)));
+const weekTotal = m => dayNames.filter((_,i) => status(monday(m)+i,yearOf(m))==='done').length;
+const pad = n => String(n).padStart(2, '0');
+const list = (count, fn) => Array.from({length:count}, (_, i) => fn(i)).join('');
+
+const storeKey = 'zinciri-kirma.v1';
+let today = localTime().day;
+let selected = currentWeek();
+let year = yearOf(currentWeek());
+let overview = false;
+let volatile = false;
+const fresh = () => ({start:startDay, theme:'light', goal:'Her gün 20 sayfa oku', days:{}, reduced:false});
+function unavailable() {
+  volatile = true;
+  $('warning').hidden = false;
+}
+function read() {
+  try {
+    const value = JSON.parse(localStorage.getItem(storeKey));
+    if (value && Number.isInteger(value.start) && typeof value.goal === 'string' && value.days) {
+      return {...fresh(),...value,start:startDay};
+    }
+  } catch { unavailable(); }
+  return null;
+}
+let state = read() || fresh();
+function save() {
+  try {
+    if (!volatile) localStorage.setItem(storeKey, JSON.stringify(state));
+  } catch { unavailable(); }
+}
+save();
+
+function setTheme() {
+  const dark=state.theme==='dark';
+  document.documentElement.classList.toggle('dark',dark);
+  document.querySelector('meta[name="theme-color"]').content=dark?'#17191d':'#fcfbf7';
+  $('theme').innerHTML=icon(dark?'sun':'moon');
+  $('theme').title=dark?'Açık temaya geç':'Koyu temaya geç';
+  $('theme').setAttribute('aria-label',$('theme').title);
+}
+$('theme').onclick=()=>{
+  if (!volatile) state=read() || state;
+  state.theme=state.theme==='dark'?'light':'dark';
+  save();
+  setTheme();
+};
+
+function status(n, y=yearOf(n)) {
+  if (n<startDay || n>today || yearOf(n)!==y) return 'idle';
+  if (state.days[n]) return 'done';
+  if (n === today) return 'now';
+  return n >= state.start && n < today ? 'miss' : 'idle';
+}
+const labels = {idle:'Boş', now:'Bugün', done:'Yapıldı', miss:'Kaçırıldı'};
+function streak() {
+  let n = state.days[today] ? today : today - 1;
+  let count = 0;
+  while (n>=startDay && state.days[n--]) count++;
+  return count;
+}
+
+const point = (angle, r) => [Math.sin(angle*Math.PI/180)*r, -Math.cos(angle*Math.PI/180)*r];
+const xy = (a, r) => point(a, r).map(v => v.toFixed(2)).join(' ');
+const line = (a, b, stroke, width, more='') =>
+  '<path d="M'+a+'L'+b+'" stroke="'+stroke+'" stroke-width="'+width+'" '+more+'/>';
+function circle(r, fill, extra='') {
+  return '<circle r="'+r+'" fill="'+fill+'" '+extra+'/>';
+}
+function text(x, y, value, size, color, weight=650, attr='') {
+  return '<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="middle" '+attr+'>'+value+'</text>';
+}
+function svg(box, html) {
+  return '<svg viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg">'+html+'</svg>';
+}
+
+// Four clockwise arcs for Monday–Thursday, then three rays from left to right.
+function segments(m, r, w, palette, raysAt = r * 1.28, example = -1, rotation = 0) {
+  return list(7, i => {
+    const key = example < 0 ? status(monday(m)+i,yearOf(m)) : i < example ? 'done' : 'idle';
+    const color = palette[key];
+    const tip = key === 'now' ? w * 1.12 : w;
+    if (i < 4) {
+      const gap = (w/r)*30 + (r>100 ? 1.8 : 3.4);
+      const arc = 'M'+xy(i*90+gap,r)+'A'+r+' '+r+' 0 0 1 '+xy((i+1)*90-gap,r);
+      return '<path d="'+arc+'" stroke="'+color+'" stroke-width="'+tip+'"/>';
+    }
+    const a = (i-5)*32 + rotation;
+    return line(xy(a,raysAt),xy(a,raysAt+r*.14),color,tip*.82);
+  });
+}
+const small = {idle:'var(--unfilled)', now:'#ffaf65', done:'#f36a21', miss:'#dc4e48'};
+const large = {...small, idle:'url(#stripe)', now:'#ffac4d', done:'#ee6214'};
+
+function drawDial() {
+  const current = selected === currentWeek();
+  const defs = '<defs><pattern id="stripe" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="var(--stripe)"/><path d="M0 0V6" stroke="var(--hatch)" stroke-width="2"/></pattern></defs>';
+  const ticks = list(60, i => line(xy(i*6,157),xy(i*6,i%5 ? 161:165),i%5 ? 'var(--ticks)':'var(--major)',i%5 ? 1.35:2));
+  const progress = circle(121,'none','stroke="var(--track)" stroke-width="4"')+
+    circle(121,'none','id="progress" transform="rotate(-90)" stroke="#f67424" stroke-width="4" pathLength="86400"')+
+    circle(6.5,'#f67424','id="hand" cy="-121" stroke="var(--dial)" stroke-width="2"');
+  $('ring').innerHTML = defs + circle(152,'var(--dial)') + ticks +
+    segments(selected,142,19,large,173) + (current ? progress : '');
+  const waiting=current && today<startDay;
+  $('leadDays').hidden=!waiting;
+  $('face').classList.toggle('summary',!current);
+  if (current) {
+    $('eyebrow').textContent = waiting ? 'BAŞLANGICA' : 'GÜNÜN BİTİMİNE';
+    $('zone').innerHTML = icon('clock')+'Türkiye saati'+(waiting?'':' · '+weekNo(selected)+'. hafta');
+    updateClock(localTime().left);
+  } else {
+    const total = weekTotal(selected);
+    $('eyebrow').textContent = weekNo(selected)+'. HAFTA';
+    $('digits').textContent = total+' / '+(weekEnd(selected)-selected+1)+' gün';
+    $('zone').textContent = range(selected);
+  }
+}
+
+function updateClock(left) {
+  if (!$('progress')) return;
+  const elapsed = 86400-left;
+  if (today<startDay) {
+    const seconds=(startDay-today-1)*86400+left;
+    $('leadDays').textContent=Math.floor(seconds/86400)+' gün';
+    left=seconds%86400;
+  }
+  $('digits').innerHTML = [Math.floor(left/3600), Math.floor(left/60)%60, left%60]
+    .map(n=>[...pad(n)].map(d=>'<span>'+d+'</span>').join('')).join('<i>:</i>');
+  $('progress').setAttribute('stroke-dasharray',elapsed+' 86400');
+  $('hand').setAttribute('transform','rotate('+(elapsed/240)+')');
+}
+
+function drawNeighbors() {
+  let art = '', buttons = '';
+  for (const side of [-1,1]) {
+    art += '<g transform="scale('+side+' 1)"><path d="M184 200C249 200 274 160 341 160M531 160C610 160 626 238 699 238M824 238Q870 238 914 216" stroke="var(--wire)" stroke-dasharray="6 10" stroke-width="3"/></g>';
+    for (const k of [1,2]) {
+      let m = selected;
+      for (let jump=0;jump<k;jump++) m=side<0?weekStart(m-1):weekEnd(m)+1;
+      const x = side*(k===1?436:761), y = k===1?160:238;
+      if (m<startDay && k===2) continue;
+      const r = k===1?80:53;
+      art += '<g transform="translate('+x+' '+y+')" opacity="'+(k===1?.84:.65)+'">'+
+        circle(r,'var(--paper)') + segments(m,r,r*.086,small,1.2*r) +
+        text(0,5,m<startDay?'2027':weekNo(m),m<startDay?r*.39:r*.49,'var(--faint)',670)+
+        text(0,r*.34,m<startDay?'BAŞLANGIÇ':'HAFTA',r*.14,'var(--faint)',690,'letter-spacing="1.4"')+'</g>';
+      if (m<startDay) continue;
+      buttons += '<button style="left:'+(50+x/17.6)+'%;top:'+y/4+'%;width:'+r/8+'%;height:'+r*.55+'%" data-week="'+m+'" title="'+range(m)+'" aria-label="'+weekNo(m)+'. hafta, '+range(m)+'"></button>';
+    }
+  }
+  $('neighbors').innerHTML = svg('-880 0 1760 400',art)+buttons;
+}
+
+function drawWeek() {
+  const current = selected === currentWeek();
+  const waiting=current && today<startDay;
+  $('date').textContent = current ? longDate(today) : range(selected)+' '+yearOf(selected);
+  $('week').classList.toggle('remaining',current);
+  if (current) {
+    const n=Math.max(startDay,today), y=yearOf(n);
+    const remaining=jan1(y+1)-n, total=jan1(y+1)-jan1(y);
+    $('week').innerHTML='<strong>'+remaining+'/'+total+'</strong> gün kaldı';
+    $('week').title=y+' yılı, bugün dahil';
+    if (waiting) $('week').prepend('2027’de ');
+  } else {
+    $('week').textContent=weekNo(selected)+'. hafta';
+    $('week').title='';
+  }
+  $('days').innerHTML = list(7,i => {
+    const n=monday(selected)+i, key=status(n,yearOf(selected));
+    const outside=n<selected || n>weekEnd(selected);
+    const focus=!outside && n===Math.max(today,startDay);
+    const content = key==='done' ? icon('check') : key==='miss' ? icon('close') : asDate(n).getUTCDate();
+    return '<div class="day '+key+(focus?' today':'')+(outside?' outside':'')+'" title="'+shortDate(n)+' · '+labels[key]+'"><span>'+dayNames[i]+'</span><strong>'+content+'</strong><span class="sr">'+labels[key]+'</span></div>';
+  });
+  $('launch').hidden=!waiting;
+  $('action').hidden=waiting;
+  $('action').disabled=waiting;
+  const done = !waiting && Boolean(state.days[today]);
+  $('action').classList.toggle('marked',current && done);
+  $('action').innerHTML = !current ? icon('calendar')+(today<startDay?'Başlangıca dön':'Bugüne dön') :
+    done ? icon('check')+'Yapıldı <small>Geri al</small>' : icon('check')+'Yapıldı';
+  drawDial();
+  drawNeighbors();
+}
+
+// Reference outline, with a single shared week at the crossing.
+// Sample each lobe separately so neither a 52- nor a 53-week year overlaps.
+function loopPoints(count) {
+  const outline = [[0,0],[58,-57],[110,-110],[161,-162],[213,-214],
+    [272,-258],[339,-286],[411,-298],[484,-291],[554,-267],[615,-226],
+    [664,-172],[698,-108],[717,-36],[717,37],[698,108],[664,173],
+    [615,226],[554,267],[484,291],[411,298],[339,286],[272,258],
+    [213,213],[161,161],[110,110],[58,57],[0,0]];
+  const lengths=[0];
+  for(let i=1; i<outline.length; i++) {
+    const [x,y]=outline[i], [a,b]=outline[i-1];
+    lengths.push(lengths[i-1]+Math.hypot(x-a,y-b));
+  }
+  function lobe(side, size) {
+    return Array.from({length:size},(_,i)=>{
+      const d=lengths.at(-1)*(i+1)/(size+1);
+      const j=lengths.findIndex(v => v>=d);
+      const t=(d-lengths[j-1])/(lengths[j]-lengths[j-1]);
+      const [a,b]=outline[j-1], [x,y]=outline[j];
+      return [side*(a+(x-a)*t), b+(y-b)*t];
+    });
+  }
+  return [[0,0], ...lobe(-1,26), ...lobe(1,count-27)];
+}
+
+const portrait = matchMedia('(max-width:760px)');
+function drawYear() {
+  const start = jan1(year), end = jan1(year+1);
+  const count = weekNo(end-1);
+  const points = loopPoints(count);
+  const vertical = portrait.matches;
+  const pos = ([x,y]) => vertical ? [-y,x] : [x,y];
+  $('year').textContent = year;
+  $('prior').disabled = year <= 2027;
+  $('after').disabled = year >= 9998;
+  let best=0, run=0, total=0;
+  for(let d=start;d<end;d++) {
+    run = d<=today && state.days[d] ? run+1 : 0;
+    best = Math.max(best,run);
+    if(run) total++;
+  }
+  let art='<defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#ffcf94"/><path d="M0 0V7" stroke="#f69b4f" stroke-width="3"/></pattern></defs>';
+  art+='<path d="M'+points.map(p=>pos(p).join(' ')).join('L')+'Z" stroke="var(--wire)" stroke-width="4"/>';
+  for (const side of [-1,1]) {
+    const [x,y] = pos([side*420,0]);
+    art += text(x,y+4,side<0?total:best,82,'var(--ink)',760)+
+      text(x,y+54,side<0?'Tamamlanan gün':'En uzun seri (gün)',vertical?35:26,'var(--muted)',550);
+  }
+  art += list(count,i => {
+    const m=Math.max(start,monday(start)+i*7);
+    const [x,y]=pos(points[i]);
+    const active=m===currentWeek();
+    const complete=weekTotal(m);
+    const title=(i+1)+'. hafta, '+range(m)+', '+complete+' gün tamamlandı';
+    const [u,v]=points[i];
+    const angle=(vertical?90:0) + (i===0 ? 0 :
+      Math.atan2(v,u-Math.sign(u)*420)*180/Math.PI+90);
+    return '<g role="button" tabindex="0" data-week="'+m+'" aria-label="'+title+'" transform="translate('+x+' '+y+')"><title>'+title+'</title>'+
+      circle(31,active?'var(--soft)':'var(--paper)','class="hit"')+
+      (active ? circle(35,'none','stroke="#f36a21" stroke-width="3"'):'')+
+      (complete >= 4 ? circle(21,'url(#hatch)') : '')+
+      segments(m,26,5,small,38,-1,angle)+
+      text(0,8,i+1,24,complete>=4?'#71320b':active?'var(--accent)':'var(--number)',730)+'</g>';
+  });
+  $('map').innerHTML = svg(vertical?'-375 -790 750 1580':'-790 -375 1580 750',art);
+}
+
+function render() {
+  setTheme();
+  document.body.classList.toggle('waiting',!overview && today<startDay && selected===currentWeek());
+  $('launch').hidden=true;
+  $('legend').querySelector('.now').textContent=today<startDay?'Başlangıç':'Bugün';
+  document.body.classList.toggle('reduced',state.reduced);
+  document.body.classList.toggle('overview',overview);
+  $('goal').textContent = state.goal;
+  $('streak').textContent = streak()+' gün';
+  $('when').hidden = $('days').hidden = overview;
+  $('legend').hidden = $('yearNav').hidden = !overview;
+  $('near').inert = overview;
+  $('far').inert = !overview;
+  $('zoom').innerHTML = overview ? icon('contract')+(today<startDay?'Başlangıca dön':'Bu haftaya dön') : icon('expand')+'Tüm zinciri gör';
+  if (overview) drawYear();
+  else drawWeek();
+  renderNote();
+}
+// Keep the selected week under the camera while changing scale.
+const reducedMotion = () => state.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function switchView(out) {
+  const near=$('near'), far=$('far');
+  const intro=document.querySelector('.intro');
+  for (const el of [near,far,intro,$('controls')]) el.getAnimations().forEach(a=>a.cancel());
+  const center=el=>{
+    const b=el.getBoundingClientRect();
+    return {x:b.left+b.width/2,y:b.top+b.height/2,width:b.width};
+  };
+  const initial=center($('scene')), headingY=center(intro).y;
+  overview=out;
+  render();
+  if (reducedMotion()) return;
+  const final=center($('scene'));
+  const hit=$('map').querySelector('[data-week="'+selected+'"] .hit');
+  const node=center(hit||far);
+  const dx=node.x-final.x, dy=node.y-final.y;
+  const ratio=hit ? Math.min(.3,node.width/center($('dial')).width) : .15;
+  const scale=1/ratio;
+  const shift=initial.y-final.y;
+  const frame=(x,y,z,opacity,offset)=>({transform:'translate('+x+'px,'+y+'px) scale('+z+')',opacity,offset});
+  const opts={duration:800, easing:'cubic-bezier(.45,0,.15,1)', direction:out?'normal':'reverse'};
+  const from=out?shift:0, to=out?0:shift;
+  near.animate([frame(0,from,1,1,0),{opacity:1,offset:.27},
+    {opacity:0,offset:.75},frame(dx,dy+to,ratio,0,1)],opts);
+  far.animate([frame(-dx*scale,from-dy*scale,scale,0,0),{opacity:0,offset:.22},
+    {opacity:1,offset:.77},frame(0,to,1,1,1)],opts);
+  intro.animate([{transform:'translateY('+(headingY-center(intro).y)+'px)'},{transform:'none'}],{duration:500,easing:'ease-out'});
+  $('controls').animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:650});
+}
+function openWeek(m) {
+  selected=m;
+  if (overview) return switchView(false);
+  render();
+}
+$('home').onclick = e => {e.preventDefault();openWeek(currentWeek())};
+$('zoom').onclick = () => {
+  if (overview) return openWeek(currentWeek());
+  year=yearOf(selected);
+  switchView(true);
+};
+$('prior').onclick = () => {year--;drawYear()};
+$('after').onclick = () => {year++;drawYear()};
+portrait.onchange = () => {if (overview) drawYear()};
+$('scene').onclick = e => {
+  const target=e.target.closest('[data-week]');
+  if (!target) return;
+  openWeek(Number(target.dataset.week));
+  const available=selected<=today;
+  if (available) showArchive();
+  else ($('action').hidden?$('zoom'):$('action')).focus({preventScroll:true});
+};
+$('map').onkeydown = e => {
+  if (e.key==='Enter'||e.key===' ') {
+    e.preventDefault();
+    e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  }
+};
+$('action').onclick = () => {
+  const {day} = localTime();
+  if (today !== day || selected !== currentWeek()) {
+    today = day;
+    return openWeek(currentWeek());
+  }
+  if (!volatile) state=read() || state;
+  if (day<startDay) return;
+  if (state.days[today]) delete state.days[today];
+  else state.days[today]=true;
+  save();
+  render();
+  $('notice').textContent=state.days[today]?'Bugün tamamlandı.':'Bugünkü kayıt geri alındı.';
+  if (state.days[today] && !reducedMotion()) {
+    $('ring').animate([{transform:'scale(1)'},{transform:'scale(1.045)'},{transform:'scale(1)'}],{duration:420,easing:'ease-out'});
+  }
+};
+$('help').onclick = () => {
+  $('example').innerHTML=svg('0 0 360 78', list(5,i =>
+    '<g transform="translate('+(36+i*72)+' 43)">'+segments(0,22,4,small,28,[1,2,3,4,7][i])+'</g>'));
+  $('guide').showModal();
+};
+$('edit').onclick = $('config').onclick = () => {
+  $('name').value=state.goal;
+  $('motion').checked=state.reduced;
+  $('prefs').showModal();
+  $('name').select();
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  if (!volatile) state=read() || state;
+  state.goal=$('name').value.trim();
+  state.reduced=$('motion').checked;
+  save();
+  $('prefs').close();
+  render();
+};
+document.querySelectorAll('.dismiss').forEach(button => button.onclick=()=>button.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(dialog => dialog.onclick = e => {
+  if (e.target !== dialog) return;
+  const rect=dialog.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) dialog.close();
+});
+
+// Only build DOM for dates that have already opened. No placeholders carry future text.
+let noteKey='', noteObserver;
+function renderNote() {
+  const note=$('note');
+  note.hidden=overview;
+  if ($('archive').open) fillArchive();
+  if (overview) return;
+  const key=[today,selected,reducedMotion()].join('-');
+  if (noteKey===key) return;
+  noteKey=key;
+  const current=selected===currentWeek(), locked=selected>today;
+  const item=(!locked && current) ? quoteFor(today) : null;
+  const msg=item?.text || (locked ?
+    (current?'İlk söz 1 Ocak’ta açılacak.':'Her söz kendi gününde açılır.') :
+    'Bu haftanın sözlerini yeniden oku.');
+  $('noteTitle').innerHTML=icon(locked?'lock':'book')+(locked?'KİTAP ALINTILARI':current?'GÜNÜN SÖZÜ':'SÖZ ARŞİVİ');
+  $('spoken').textContent=msg;
+  $('credit').replaceChildren();
+  $('readWeek').hidden=locked;
+  if(item){
+    const name=document.createElement('strong');
+    name.textContent=item.author;
+    $('credit').append(name,' · '+item.title);
+  }
+  const ink=$('ink');
+  noteObserver?.disconnect();
+  const animate=current && !reducedMotion();
+  writeNote(ink,msg,animate);
+  // Wait for a reader on a small screen before starting the pen.
+  if (animate && 'IntersectionObserver' in window) {
+    const rect=ink.getBoundingClientRect();
+    if (rect.bottom>innerHeight || rect.top<0) {
+      const strokes=ink.getAnimations({subtree:true});
+      strokes.forEach(a=>a.pause());
+      noteObserver=new IntersectionObserver(([entry],observer)=>{
+        if(entry.isIntersecting && entry.intersectionRatio>=.6) {
+          strokes.forEach(a=>a.play());
+          observer.disconnect();
+        }
+      },{threshold:.6});
+      noteObserver.observe(ink);
+    }
+  }
+}
+function fillArchive(){
+  const end=Math.min(weekEnd(selected),localTime().day);
+  $('entries').replaceChildren();
+  if (end<selected || selected<startDay) {
+    if ($('archive').open) $('archive').close();
+    return false;
+  }
+  $('period').textContent=(end===selected?shortDate(selected):shortDate(selected)+' – '+shortDate(end))+' '+yearOf(selected)+' · '+weekNo(selected)+'. hafta';
+  const add=(parent,tag,str)=>{
+    const el=document.createElement(tag);
+    el.textContent=str;
+    parent.append(el);
+    return el;
+  };
+  for(let d=selected;d<=end;d++){
+    const q=quoteFor(d);
+    if(!q) continue;
+    const li=add($('entries'),'li','');
+    add(li,'time',format(d,{day:'numeric',month:'long',weekday:'long'}))
+      .dateTime=asDate(d).toISOString().slice(0,10);
+    add(li,'blockquote','“'+q.text+'”');
+    const by=add(li,'div','');
+    add(by,'strong',q.author);
+    by.append(' · ');
+    const source=add(by,'a',q.title+' ↗');
+    source.href=q.source;
+    source.target='_blank';
+    source.rel='noopener noreferrer';
+    if(q.translated) add(li,'small','İngilizce metinden Türkçeye çevrildi.');
+  }
+  return $('entries').childElementCount>0;
+}
+function showArchive(){
+  if (!fillArchive()) return;
+  $('archive').showModal();
+  $('archive').scrollTop=0;
+}
+$('readWeek').onclick=showArchive;
+$('archive').addEventListener('close',()=>$('entries').replaceChildren());
+
+function tick() {
+  const {day,left}=localTime();
+  if (day!==today) {
+    const follow=selected===currentWeek();
+    if (year===yearOf(currentWeek())) year=yearOf(Math.max(startDay,day));
+    today=day;
+    if (follow && !$('archive').open) selected=currentWeek();
+    render();
+  }
+  if (!overview) updateClock(left);
+}
+window.addEventListener('storage', e=>{
+  if ((e.key===storeKey || !e.key) && !volatile) {
+    state=read() || fresh();
+    render();
+  }
+});
+window.addEventListener('pageshow',tick);
+document.addEventListener('visibilitychange',tick);
+render();
+setInterval(tick,1000);
