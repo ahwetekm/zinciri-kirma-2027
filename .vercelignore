@@ -1,0 +1,15 @@
+.env*
+.git
+.build
+*.sqlite*
+android
+mac
+build
+dist
+docs
+prototype
+tests
+shared
+node_modules
+*.keystore
+*.jks

@@ -4,11 +4,11 @@ Hedeflerini haftalık halkalarla izle. Türkçe web uygulaması derleme gerektir
 
 ## iPhone’a kurulum
 
-1. Safari’de [Zinciri Kırma’yı aç](https://ahwetekm.github.io/zinciri-kirma-2027/).
+1. Safari’de [Zinciri Kırma’yı aç](https://zinciri-kirma-2027.vercel.app/).
 2. **Paylaş → Ana Ekrana Ekle** yolunu izle. Görünüyorsa **Web Uygulaması Olarak Aç** seçeneğini açık tut ve **Ekle**’ye dokun.
 3. Ana ekrandaki **Zincir** simgesini ilk kez internete bağlıyken aç. Sonraki açılışlarda uygulama dosyaları önbellekte kaldığı sürece günlük takip çevrimdışı çalışır.
 
-**Bugün** ile bu haftaya dön, **Zincir** ile yılı incele, **Halkalar** ile hedeflerini yönet. GitHub Pages üzerinde **Birlikte** yalnızca seçili hedefin özetini paylaşır. Otomatik takip için aşağıdaki API ile yayınlanan sürümü kullan. Safari ve ana ekrandaki uygulama ayrı kayıt alanlarına sahip olabilir.
+**Bugün** ile bu haftaya dön, **Zincir** ile yılı incele, **Halkalar** ile hedeflerini yönet. **Birlikte** sekmesinde hesap oluşturup cihazlarını eşitle veya bir arkadaşınla eşleş. Android ve macOS için sunucu adresi `https://zinciri-kirma-2027.vercel.app`. Safari ve ana ekrandaki uygulama ayrı kayıt alanlarına sahip olabilir.
 
 ## Turso ve çift zinciri
 
@@ -33,7 +33,7 @@ TURSO_DATABASE_URL=file:./zincir.sqlite npm start
 
 Tarayıcıda http://127.0.0.1:3000 adresini aç. Yerel dosya yerine Turso bağlantısını kullanmak için proje kökündeki Git dışı `.env` ayarlarıyla doğrudan `npm start` çalıştır. `npm run test:turso` canlı veritabanında iki deneme hesabı oluşturur, eşleştirmeyi sınar ve deneme kayıtlarını temizler.
 
-Canlı kullanımda sunucu ortamına `TURSO_DATABASE_URL` (libsql adresi) ve `TURSO_AUTH_TOKEN` (yazma yetkili veritabanı anahtarı) tanımla. `npm start` ilk açılışta `zk_users` ve `zk_state` tablolarını oluşturur. `HOST` ve `PORT` varsayılan olarak 127.0.0.1 ve 3000. Sunucuyu HTTPS üzerinden yayınla. GitHub Pages ve doğrudan açılan HTML yalnızca yerel takip sağlar.
+Canlı kullanımda sunucu ortamına `TURSO_DATABASE_URL` (libsql adresi) ve `TURSO_AUTH_TOKEN` (yazma yetkili veritabanı anahtarı) tanımla. `npm start` ilk açılışta `zk_users` ve `zk_state` tablolarını oluşturur. `HOST` ve `PORT` varsayılan olarak 127.0.0.1 ve 3000. Sunucuyu HTTPS üzerinden yayınla. Yerel HTML dosyası yalnızca cihazda takip sağlar.
 
 Turso anahtarını istemciye koyma. Kişisel anahtar hesabın tüm yetkilerini taşır. Sunucu anahtarın özetini tutar. Tarayıcı ve uygulamalar anahtarı cihazda açık metin olarak saklar. Anahtar kurtarma yoktur. Güvenilir cihaz kullan. Sunucuda hesap oluşturma açıktır. Genel erişim vermeden önce ters vekil üzerinde istek ve kayıt limitleri uygula. İstek gövdesi sınırı 4 MB.
 
@@ -76,11 +76,9 @@ Türkçe kaynaklar arasında [BKM Kitap](https://www.bkmkitap.com/blog/moral-ve-
 
 Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Eşitlemeyi açmadığınız sürece kayıtlar bu tarayıcıda kalır. Site verilerini silmek yerel kayıtları ve varsa kişisel anahtarı siler.
 
-## GitHub Pages
+## Vercel yayını
 
-1. Bu klasörün içeriğini, `index.html` deponun kökünde olacak biçimde yükleyin. `fonts` klasörünü koruyun.
-2. Depodaki GitHub Pages ayarlarında yayın kaynağı olarak dosyaların bulunduğu dalı ve kök klasörü seçin.
-3. Yayımlanan bağlantıdan siteyi açın.
+Node.js tabanlı `api/sync.mjs` işlevi ve yerel sunucu aynı `sync.mjs` modülünü kullanır. `npm run build` web dosyalarını `dist/` dizinine kopyalar ve içeriğe göre çevrimdışı önbellek sürümü üretir. Vercel projesinde Production ortamında `TURSO_DATABASE_URL` ve `TURSO_AUTH_TOKEN` gizli değişkenlerini tanımla. `npm test` ve `npm run build` sonrasında `vercel deploy --prod` ile yayınla. Bu kurulumda GitHub’a yapılan push otomatik yayın oluşturmaz.
 
 ## Tasarım
 

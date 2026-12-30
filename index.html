@@ -14,6 +14,7 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="dashboard.css">
   <script defer src="quotes.js"></script>
   <script defer src="hand.js"></script>
   <script defer src="app.js?v=8"></script>
@@ -70,7 +71,11 @@
     </div>
     <div id="scene">
       <div id="near">
-        <div id="neighbors"></div>
+        <div id="dialNav">
+          <button id="weekBack" aria-label="Önceki hafta"><svg><use href="#back"/></svg></button>
+          <span id="weekRange"></span>
+          <button id="weekNext" class="next" aria-label="Sonraki hafta"><svg><use href="#back"/></svg></button>
+        </div>
         <div id="dial">
           <svg id="ring" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
           <div id="face">
@@ -87,7 +92,13 @@
       </div>
     </div>
     <div id="controls">
+      <div id="weekHeading"><strong>Haftalık ilerleme</strong><span id="weekScore"></span></div>
       <div id="days" aria-label="Haftanın günleri"></div>
+      <div id="metrics">
+        <div><span>Güncel seri</span><strong id="runNow"></strong></div>
+        <div><span>En uzun seri</span><strong id="runBest"></strong></div>
+        <div><span>Toplam</span><strong id="runAll"></strong></div>
+      </div>
       <div id="legend" hidden>
         <span class="done">Yapıldı</span><span class="miss">Kaçırıldı</span><span class="now">Bugün</span><span class="idle">Boş</span>
       </div>

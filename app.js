@@ -165,17 +165,17 @@ function segments(m, r, w, palette, raysAt = r * 1.28, example = -1, rotation = 
   });
 }
 const small = {idle:'var(--unfilled)', now:'#ffaf65', done:'#f36a21', miss:'#dc4e48'};
-const large = {...small, idle:'url(#stripe)', now:'#ffac4d', done:'#ee6214'};
+const large = {...small, idle:'#414350', now:'#ffb65c', done:'url(#ember)'};
 
 function drawDial() {
   const current = selected === currentWeek();
-  const defs = '<defs><pattern id="stripe" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="var(--stripe)"/><path d="M0 0V6" stroke="var(--hatch)" stroke-width="2"/></pattern></defs>';
-  const ticks = list(60, i => line(xy(i*6,157),xy(i*6,i%5 ? 161:165),i%5 ? 'var(--ticks)':'var(--major)',i%5 ? 1.35:2));
-  const progress = circle(121,'none','stroke="var(--track)" stroke-width="4"')+
-    circle(121,'none','id="progress" transform="rotate(-90)" stroke="#f67424" stroke-width="4" pathLength="86400"')+
-    circle(6.5,'#f67424','id="hand" cy="-121" stroke="var(--dial)" stroke-width="2"');
-  $('ring').innerHTML = defs + circle(152,'var(--dial)') + ticks +
-    segments(selected,142,19,large,173) + (current ? progress : '');
+  const defs = '<defs><linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="-140" y1="-140" x2="110" y2="120"><stop stop-color="#ffd173"/><stop offset=".52" stop-color="#ff853f"/><stop offset="1" stop-color="#ff574e"/></linearGradient></defs>';
+  const ticks = list(60, i => line(xy(i*6,154),xy(i*6,i%5 ? 157:161),i%5 ? '#565762':'#a6a6b1',i%5 ? 1:1.7));
+  const progress = circle(119,'none','stroke="#363746" stroke-width="6"')+
+    circle(119,'none','id="progress" transform="rotate(-90)" stroke="url(#ember)" stroke-width="6" pathLength="86400"')+
+    circle(5.5,'#ffae61','id="hand" cy="-119" stroke="#271f20" stroke-width="2"');
+  $('ring').innerHTML = defs + circle(147,'#1b1c26') + ticks +
+    segments(selected,138,15,large,170) + (current ? progress : '');
   const waiting=current && today<startDay;
   $('leadDays').hidden=!waiting;
   $('face').classList.toggle('summary',!current);
@@ -206,26 +206,24 @@ function updateClock(left) {
   $('hand').setAttribute('transform','rotate('+(elapsed/240)+')');
 }
 
-function drawNeighbors() {
-  let art = '', buttons = '';
-  for (const side of [-1,1]) {
-    art += '<g transform="scale('+side+' 1)"><path d="M184 200C249 200 274 160 341 160M531 160C610 160 626 238 699 238M824 238Q870 238 914 216" stroke="var(--wire)" stroke-dasharray="6 10" stroke-width="3"/></g>';
-    for (const k of [1,2]) {
-      let m = selected;
-      for (let jump=0;jump<k;jump++) m=side<0?weekStart(m-1):weekEnd(m)+1;
-      const x = side*(k===1?436:761), y = k===1?160:238;
-      if (m<startDay && k===2) continue;
-      const r = k===1?80:53;
-      art += '<g transform="translate('+x+' '+y+')" opacity="'+(k===1?.84:.65)+'">'+
-        circle(r,'var(--paper)') + segments(m,r,r*.086,small,1.2*r) +
-        text(0,5,m<startDay?'2027':weekNo(m),m<startDay?r*.39:r*.49,'var(--faint)',670)+
-        text(0,r*.34,m<startDay?'BAŞLANGIÇ':'HAFTA',r*.14,'var(--faint)',690,'letter-spacing="1.4"')+'</g>';
-      if (m<startDay) continue;
-      buttons += '<button style="left:'+(50+x/17.6)+'%;top:'+y/4+'%;width:'+r/8+'%;height:'+r*.55+'%" data-week="'+m+'" title="'+range(m)+'" aria-label="'+weekNo(m)+'. hafta, '+range(m)+'"></button>';
-    }
-  }
-  $('neighbors').innerHTML = svg('-880 0 1760 400',art)+buttons;
+function drawWeekDetails() {
+  const days=Object.keys(state.days).map(Number)
+    .filter(n=>state.days[n] && n>=state.start && n<=today).sort((a,b)=>a-b);
+  let best=0,run=0;
+  days.forEach((day,i)=>{
+    run=day===days[i-1]+1?run+1:1;
+    best=Math.max(run,best);
+  });
+  $('runBest').textContent=best+' gün';
+  $('runNow').textContent=streak()+' gün';
+  $('runAll').textContent=days.length+' gün';
+  $('weekRange').textContent=range(selected);
+  $('weekScore').textContent=progress(state,selected)+' / '+threshold(state)+' gün';
+  $('weekBack').disabled=selected<=startDay;
+  $('weekNext').disabled=weekEnd(selected)>=jan1(10000)-1;
 }
+$('weekBack').onclick=()=>openWeek(weekStart(selected-1));
+$('weekNext').onclick=()=>openWeek(weekEnd(selected)+1);
 
 function drawWeek() {
   const current = selected === currentWeek();
@@ -257,7 +255,7 @@ function drawWeek() {
   $('action').innerHTML = !current ? icon('calendar')+(today<startDay?'Başlangıca dön':'Bugüne dön') :
     done ? icon('check')+'Yapıldı <small>Geri al</small>' : icon('check')+'Yapıldı';
   drawDial();
-  drawNeighbors();
+  drawWeekDetails();
 }
 
 // Reference outline, with a single shared week at the crossing.

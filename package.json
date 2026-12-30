@@ -4,7 +4,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:turso": "node --env-file=.env --test tests/cloud.live.mjs"
+    "test:turso": "node --env-file=.env --test tests/cloud.live.mjs",
+    "build": "node scripts/build.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0"
