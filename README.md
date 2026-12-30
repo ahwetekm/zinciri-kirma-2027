@@ -1,6 +1,41 @@
 # Zinciri Kırma
 
-Günlük bir hedefi haftalık halkalarla izleyen, Türkçe bir web uygulaması. HTML, CSS, JavaScript ve SVG kullanır. Derleme, veritabanı ve sunucu kodu gerektirmez.
+Hedeflerini haftalık halkalarla izle. Türkçe web uygulaması derleme gerektirmez.
+
+## iPhone’a kurulum
+
+1. Safari’de [Zinciri Kırma’yı aç](https://ahwetekm.github.io/zinciri-kirma-2027/).
+2. **Paylaş → Ana Ekrana Ekle** yolunu izle. Görünüyorsa **Web Uygulaması Olarak Aç** seçeneğini açık tut ve **Ekle**’ye dokun.
+3. Ana ekrandaki **Zincir** simgesini ilk kez internete bağlıyken aç. Sonraki açılışlarda uygulama dosyaları önbellekte kaldığı sürece günlük takip çevrimdışı çalışır.
+
+**Bugün** ile bu haftaya dön, **Zincir** ile yılı incele, **Halkalar** ile hedeflerini yönet. GitHub Pages üzerinde **Birlikte** yalnızca seçili hedefin özetini paylaşır. Otomatik takip için aşağıdaki API ile yayınlanan sürümü kullan. Safari ve ana ekrandaki uygulama ayrı kayıt alanlarına sahip olabilir.
+
+## Turso ve çift zinciri
+
+Telefonda **Birlikte** sekmesinden, masaüstünde üst menüdeki iki kişi simgesinden, Android’de ana ekrandan, Mac’te kenar çubuğundan **Çift zinciri** bölümünü aç. Web ve API aynı adreste çalışır. Uygulamalara bu adresi HTTPS olarak gir.
+
+1. Her kişi ayrı hesap oluşturur. Kişisel anahtarı güvenli bir yerde sakla. Kendi diğer cihazlarında **Bağlan** ile aynı anahtarı kullan. Hesaba bağlanmak bu cihazın halkalarını hesaptakilerle birleştirir.
+2. Biriniz **Davet oluştur** ile 24 saat geçerli, tek kullanımlık kodu paylaşır. Diğeriniz kendi hesabında kodla katılır. Yeni davet önceki kodu iptal eder.
+3. İkiniz de mevcut ve yeni tüm hedeflerin adını, bugünkü işareti, haftalık ilerlemeyi, seriyi ve toplam gün sayısını görürsünüz. Karşı taraf yalnızca özetleri okuyabilir. Her hesap aynı anda tek kişiyle eşleşebilir.
+4. **Paylaşımı sonlandır** iki tarafın erişimini keser. Önceden alınmış özetler sonraki eşitlemeye kadar görünebilir. **Bu cihazda eşitlemeyi kapat** yerel kayıtları korur ve hesabın paylaşımını sürdürür.
+
+Uygulama açıkken yaklaşık 30 saniyede bir ve **Şimdi eşitle** ile güncelleme yapılır. Web sekmesi arka plandayken dönemsel sorgular durur. Bağlantı geri geldiğinde yerel değişiklikler gönderilir. Aynı halka kimliğindeki alanlar ve günler ayrı ayrı, en büyük işlem sayacı ve eşitlikte yazıcı kimliği ile birleşir. Aynı kimliğe sahip bağımsız hedefler çakışabilir. Birleştirmeden önce yedek al. Tema, bildirimler ve seçim cihazda kalır.
+
+### Sunucuyu başlatma
+
+Node.js 22.9 veya üstüyle proje kökünde yerel test için çalıştır.
+
+```sh
+npm ci
+npm test
+TURSO_DATABASE_URL=file:./zincir.sqlite npm start
+```
+
+Tarayıcıda http://127.0.0.1:3000 adresini aç. Yerel dosya yerine Turso bağlantısını kullanmak için proje kökündeki Git dışı `.env` ayarlarıyla doğrudan `npm start` çalıştır. `npm run test:turso` canlı veritabanında iki deneme hesabı oluşturur, eşleştirmeyi sınar ve deneme kayıtlarını temizler.
+
+Canlı kullanımda sunucu ortamına `TURSO_DATABASE_URL` (libsql adresi) ve `TURSO_AUTH_TOKEN` (yazma yetkili veritabanı anahtarı) tanımla. `npm start` ilk açılışta `zk_users` ve `zk_state` tablolarını oluşturur. `HOST` ve `PORT` varsayılan olarak 127.0.0.1 ve 3000. Sunucuyu HTTPS üzerinden yayınla. GitHub Pages ve doğrudan açılan HTML yalnızca yerel takip sağlar.
+
+Turso anahtarını istemciye koyma. Kişisel anahtar hesabın tüm yetkilerini taşır. Sunucu anahtarın özetini tutar. Tarayıcı ve uygulamalar anahtarı cihazda açık metin olarak saklar. Anahtar kurtarma yoktur. Güvenilir cihaz kullan. Sunucuda hesap oluşturma açıktır. Genel erişim vermeden önce ters vekil üzerinde istek ve kayıt limitleri uygula. İstek gövdesi sınırı 4 MB.
 
 ## Başlangıç
 
@@ -39,7 +74,7 @@ Türkçe kaynaklar arasında [BKM Kitap](https://www.bkmkitap.com/blog/moral-ve-
 
 ## Kayıtlar
 
-Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Uygulama bu kayıtları bir sunucuya göndermez. Site verilerini silmek kayıtları da siler. Veriler cihazlar, tarayıcılar veya yerel dosya ile yayımlanan site arasında aktarılmaz. Kalıcı takip için uygulamayı hep aynı site adresinden kullanın.
+Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Eşitlemeyi açmadığınız sürece kayıtlar bu tarayıcıda kalır. Site verilerini silmek yerel kayıtları ve varsa kişisel anahtarı siler.
 
 ## GitHub Pages
 

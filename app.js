@@ -44,7 +44,7 @@ let overview = false;
 let volatile = false;
 function fresh(old={}) {
   const item={id:'first',start:startDay,goal:old.goal||'Her gün 20 sayfa oku',days:old.days||{},type:'weekly'};
-  return {theme:old.theme||'light', reduced:!!old.reduced, active:item.id, items:[item]};
+  return {theme:old.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'), reduced:!!old.reduced, active:item.id, items:[item]};
 }
 function read(){
   try {
@@ -68,7 +68,10 @@ function refresh(id=state.id){
 function save(){
   try {
     data.active=state.id;
-    if(!volatile) localStorage.setItem(storeKey,JSON.stringify(data));
+    if(!volatile) {
+      localStorage.setItem(storeKey,JSON.stringify(data));
+      document.dispatchEvent(new Event('chain-change'));
+    }
   } catch {
     volatile=true;
     $('warning').hidden=false;
@@ -104,7 +107,7 @@ document.addEventListener('focusin',e=>{
 function setTheme() {
   const dark=data.theme==='dark';
   document.documentElement.classList.toggle('dark',dark);
-  document.querySelector('meta[name="theme-color"]').content=dark?'#17191d':'#fcfbf7';
+  document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
   $('theme').innerHTML=icon(dark?'sun':'moon');
   $('theme').title=dark?'Açık temaya geç':'Koyu temaya geç';
   $('theme').setAttribute('aria-label',$('theme').title);
@@ -193,6 +196,7 @@ function updateClock(left) {
   const elapsed = 86400-left;
   if (today<startDay) {
     const seconds=(startDay-today-1)*86400+left;
+    $('leadDays').hidden=seconds<86400;
     $('leadDays').textContent=Math.floor(seconds/86400)+' gün';
     left=seconds%86400;
   }
@@ -331,6 +335,9 @@ function render() {
   $('legend').querySelector('.now').textContent=today<startDay?'Başlangıç':'Bugün';
   document.body.classList.toggle('reduced',data.reduced);
   document.body.classList.toggle('overview',overview);
+  $('tabToday').removeAttribute('aria-current');
+  $('tabYear').removeAttribute('aria-current');
+  $(overview?'tabYear':'tabToday').setAttribute('aria-current','page');
   $('goal').textContent = state.goal;
   $('goal').classList.toggle('long',state.goal.length>26);
   const count=progress(state,selected), needed=threshold(state);
@@ -611,3 +618,14 @@ window.addEventListener('pageshow',tick);
 document.addEventListener('visibilitychange',tick);
 render();
 setInterval(tick,1000);
+
+$('exportData').onclick = () => {
+  const payload = JSON.stringify({format:storeKey, data:volatile ? data : read() || data});
+  const url = URL.createObjectURL(new Blob([payload], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'zinciri-kirma.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  toggleTools(false);
+};

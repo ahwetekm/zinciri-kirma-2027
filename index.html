@@ -2,14 +2,23 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fcfbf7">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Zincir">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Zinciri Kırma · Günlük alışkanlık takibi</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="mobile.css">
   <script defer src="quotes.js"></script>
   <script defer src="hand.js"></script>
-  <script defer src="app.js?v=5"></script>
+  <script defer src="app.js?v=8"></script>
+  <script defer src="cloud.js"></script>
+  <script defer src="pwa.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,12 +47,16 @@
       <div class="divider"></div>
       <button id="more" class="icon" aria-label="Menü" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div id="tools">
+      <button class="icon" id="pair" title="Çift zinciri" aria-label="Çift zinciri"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m1 2a6 6 0 0 1 5 6"/></svg></button>
+      <button class="icon" id="install" hidden title="Ana ekrana ekle" aria-label="Ana ekrana ekle"><svg viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M7 9H4v12h16V9h-3"/></svg></button>
       <button class="icon" id="theme" aria-label="Koyu temaya geç"></button>
+      <button class="icon" id="exportData" title="Kaydı indir" aria-label="Kaydı indir"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
       <button class="icon" id="help" title="Nasıl çalışır?" aria-label="Nasıl çalışır?"><svg><use href="#question"/></svg></button>
       <button class="icon" id="config" title="Ayarlar" aria-label="Ayarlar"><svg><use href="#settings"/></svg></button>
       </div>
     </div>
   </header>
+  <div id="network" role="status" hidden>Çevrimdışısın · Kayıtların bu cihazda saklanıyor</div>
   <div id="warning" role="alert" hidden>Tarayıcı kayda izin vermiyor. Değişiklikler bu sayfa kapanana kadar saklanacak.</div>
   <main>
     <div class="intro">
@@ -90,6 +103,20 @@
       <button id="readWeek" hidden><svg><use href="#book"/></svg>Haftanın sözleri</button>
     </aside>
   </main>
+  <nav id="tabs" aria-label="Ana menü">
+    <button id="tabToday" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 3 3 5-6"/></svg>Bugün</button>
+    <button id="tabYear"><svg><use href="#calendar"/></svg>Zincir</button>
+    <button id="tabRings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="4"/><circle cx="17.5" cy="6.5" r="4"/><circle cx="6.5" cy="17.5" r="4"/><circle cx="17.5" cy="17.5" r="4"/></svg>Halkalar</button>
+    <button id="tabPair" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1ZM16 5a3 3 0 0 1 0 6m1 2a6 6 0 0 1 5 6v1h-3"/></svg>Birlikte</button>
+  </nav>
+  <dialog id="installGuide" aria-labelledby="installTitle">
+    <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
+    <img src="icons/icon-180.png" alt="" width="72" height="72">
+    <h2 id="installTitle">Ana ekrana ekle</h2>
+    <p>Safari’de <strong>Paylaş</strong> simgesine dokun. Gerekirse önce üç nokta menüsünü aç.</p>
+    <p><strong>Ana Ekrana Ekle</strong> seçeneğini bul. <strong>Web Uygulaması Olarak Aç</strong> seçeneği görünürse açık bırak ve <strong>Ekle</strong>’ye dokun.</p>
+    <p>İlk açılışta internete bağlı ol. Safari’deki önceki kayıtların için menüden bir yedek indir.</p>
+  </dialog>
   <dialog id="archive" aria-labelledby="archiveTitle">
     <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
     <h2 id="archiveTitle">Haftanın sözleri</h2>
@@ -107,6 +134,41 @@
     <p><strong>Tüm zinciri gör</strong> ile yılın haftalarına bakabilir, bir halkaya dokunarak o haftayı açabilirsin.</p>
     <p>Her gece 00.00’da yeni bir kitap alıntısı açılır. Önceki haftaların halkalarına dokunarak o haftanın tüm sözlerini okuyabilirsin. Bu hafta yalnızca bugüne kadar açılanlar görünür.</p>
     <button class="primary dismiss">Anladım</button>
+  </dialog>
+  <dialog id="cloud" aria-labelledby="cloudTitle">
+    <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
+    <h2 id="cloudTitle">Çift zinciri</h2>
+    <p id="cloudStatus" role="status"></p>
+    <section id="sharePanel" hidden>
+      <p id="sharePreview"></p>
+      <button id="shareWeek" class="primary">İlerlememi paylaş</button>
+      <p>Bu bağlantıda kayıtlar cihazında kalır. İki kişinin birbirini otomatik takip etmesi için eşitleme sunucusu gerekir.</p>
+    </section>
+    <fieldset id="cloudActions">
+      <section id="register">
+        <p>Halkalarını Turso ile eşitle. Aynı kişisel anahtarla diğer cihazlarındaki kayıtları birleştirebilirsin.</p>
+        <button class="primary" id="signup">Hesap oluştur</button>
+        <label>Mevcut kişisel anahtar<input type="password" id="entry" autocomplete="off"></label>
+        <button id="login">Hesabıma bağlan</button>
+      </section>
+      <section id="account" hidden>
+        <details><summary>Kişisel anahtarım</summary>
+          <p>Bu anahtar hesabına tam erişim verir. Sakla ve kimseyle paylaşma.</p>
+          <input readonly id="secret" aria-label="Kişisel anahtar">
+        </details>
+        <button id="pull">Şimdi eşitle</button>
+        <section id="pairing" hidden>
+          <p>Eşleştiğinizde tüm halkalarınız ve ilerlemeniz birbirinize görünür. Herkes kendi halkalarını düzenler.</p>
+          <button id="invite" class="primary">Davet oluştur</button>
+          <label id="issued" hidden>Tek kullanımlık davet · 24 saat<input readonly id="invitation"></label>
+          <label>Davetin var mı?<input id="code" placeholder="Davet kodu"></label>
+          <button id="join">Çift zincirine katıl</button>
+        </section>
+        <div id="scores"></div>
+        <button id="leave" hidden>Paylaşımı sonlandır</button>
+        <button id="disconnectCloud">Bu cihazda eşitlemeyi kapat</button>
+      </section>
+    </fieldset>
   </dialog>
   <dialog id="collection" aria-labelledby="collectionTitle">
     <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
@@ -128,7 +190,7 @@
       </fieldset>
       <p id="typeInfo"></p>
       <label class="toggle"><input type="checkbox" id="motion">Animasyonları azalt</label>
-      <p id="storageInfo" class="info">Kayıtların yalnızca bu tarayıcıda saklanır. Site verilerini silersen zincirin de silinir.</p>
+      <p id="storageInfo" class="info">Halkaların bu cihazda saklanır. Eşitlemeyi açtıysan hesabına da kaydedilir.</p>
       <button class="primary">Kaydet</button>
     </form>
   </dialog>

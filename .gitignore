@@ -1,0 +1,13 @@
+.build/
+.gradle/
+.kotlin/
+build/
+local.properties
+.DS_Store
+__pycache__/
+*.sqlite*
+*.jks
+*.keystore
+
+node_modules/
+.env*
