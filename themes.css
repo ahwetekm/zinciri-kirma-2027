@@ -1,0 +1,72 @@
+:root[data-palette]{
+  --accent:color-mix(in srgb,var(--orange) 70%,var(--ink));
+  --muted:color-mix(in srgb,var(--ink) 68%,var(--surface));
+  --number:var(--muted);--line:color-mix(in srgb,var(--ink) 13%,var(--surface));
+  --soft:color-mix(in srgb,var(--orange) 14%,var(--surface));
+  --wire:color-mix(in srgb,var(--ink) 26%,var(--surface));
+  --arc:color-mix(in srgb,var(--night) 76%,#ddd);
+  --glint:color-mix(in srgb,var(--orange) 60%,white);
+  --ember:color-mix(in srgb,var(--orange) 75%,var(--night));
+  --stripe:var(--soft);--hatch:var(--orange);--track:var(--line);
+  --unfilled:var(--wire);--dial:var(--surface);
+  --press:color-mix(in srgb,var(--orange) 82%,#222);
+}
+:root.dark[data-palette]{--press:var(--orange)}
+html[data-palette] #scene:not(.overview #scene){
+  background:radial-gradient(ellipse at 92% 115%,color-mix(in srgb,var(--orange) 32%,transparent),transparent 55%),
+    radial-gradient(ellipse at 0 0,#ffffff16,transparent 60%),var(--night)
+}
+#near:before,.swatch:before{content:'';position:absolute;inset:0;background-image:var(--print);background-size:46px;opacity:.15;pointer-events:none}
+#near:before{mask-image:radial-gradient(circle at center,transparent 38%,black 68%)}
+#face #target,#face #leadDays{color:var(--glint)}
+#face #eyebrow,#face #zone{color:#ffffffcf}
+html[data-palette] :is(.primary,.waiting #zoom,.day.done strong){
+  background:var(--press);color:white;box-shadow:none
+}
+html.dark[data-palette] :is(.primary,.waiting #zoom,.day.done strong){color:var(--night)}
+html[data-palette] .day.today:not(.done) strong,html[data-palette] .streak{background:var(--soft);color:var(--accent)}
+html[data-palette] .day.today{color:var(--accent)}
+html[data-palette] #action.marked{background:var(--ink);color:var(--paper)}
+html[data-palette] #home img{background:var(--orange);mask:url(logo.svg) center/contain no-repeat;object-position:-100px -100px}
+html[data-collection="Sade"]:not([data-palette="light"]) :is(#scene,#controls,#note){border-radius:16px;box-shadow:none}
+html[data-collection="Atölye"] :is(h1,h2,#edit,#digits,.galleryHeading h3){font-family:Georgia,serif;font-weight:500;letter-spacing:-.045em}
+html[data-collection="Atölye"] :is(#scene,#controls,#note,.primary,#zoom){border-radius:6px;box-shadow:none}
+html[data-collection="Atölye"] #controls{border:1px solid var(--line)}
+html[data-collection="Tatlı"] :is(h1,h2,#edit,#digits){font-family:ui-rounded,"Arial Rounded MT Bold","DM Sans",sans-serif;font-weight:800}
+html[data-collection="Tatlı"] :is(#scene,#controls,#note,.primary,#zoom){border-radius:30px}
+html[data-collection="Tatlı"] #controls{outline:1px dashed var(--wire);outline-offset:-6px}
+html[data-collection="Doğa"] :is(#edit,h2){font-family:Georgia,serif;font-style:italic;letter-spacing:-.03em}
+html[data-collection="Doğa"] #scene{border-radius:44px 14px 44px 14px}
+#settingsSheet{width:min(620px,96vw);max-width:96vw;background:var(--paper);overflow-y:auto}
+#settingsSheet h2{margin-bottom:16px}
+#accountSettings,#exportSettings,#editSettings{background:var(--surface);padding:14px 16px;border-radius:14px;margin-top:6px;width:100%;justify-content:space-between;font-size:15px;font-weight:600;min-height:48px;text-align:left}
+#accountLabel{font-size:13px;font-weight:500;color:var(--accent);overflow-wrap:anywhere;text-align:right}
+.galleryHeading{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.galleryHeading h3{font-size:20px;margin:0}
+#themeName{color:var(--accent);font-size:14px;font-weight:600}
+#filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+#filters button{padding:9px 12px;border-radius:20px;font-size:13px;background:var(--surface);font-weight:600}
+#filters [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:min(42dvh,390px);overflow:auto;padding:3px;overscroll-behavior:contain}
+#gallery button{display:flex;flex-direction:column;gap:7px;padding:6px 6px 9px;align-self:stretch;justify-content:start;position:relative;background:var(--surface);color:var(--ink);font-size:13px;font-weight:640;border-radius:16px;border:2px solid transparent}
+#gallery [aria-pressed=true]{border-color:var(--orange)}
+#gallery [aria-pressed=true]:after{content:'✓';position:absolute;top:10px;right:10px;color:var(--surface);background:var(--ink);border-radius:50%;width:21px;line-height:21px}
+.swatch{position:relative;display:grid;place-items:center;width:100%;height:80px;overflow:hidden;border-radius:10px;background:linear-gradient(120deg,var(--night) 55%,color-mix(in srgb,var(--night) 65%,var(--orange)))}
+.swatch:before{background-size:26px;opacity:.26}
+.swatch i{width:48px;height:48px;background:var(--night);border:5px solid var(--orange);border-left-color:#ffffff40;border-radius:50%;transform:rotate(-28deg)}
+.swatch b,.swatch em{position:absolute;width:22px;height:4px;background:#fff;border-radius:8px;top:45%}
+.swatch em{top:55%;width:14px;height:2px;background:var(--orange)}
+#settingsSheet #themeMessage{font-size:13px;margin:10px 0;color:var(--muted)}
+#settingsSheet .toggle{margin:16px 0}
+@media(max-width:760px){
+ #settingsSheet{max-width:100%;padding-inline:16px}
+ #gallery{gap:5px}
+ #gallery button{font-size:11px;padding:4px 4px 8px}
+ #filters button{padding:9px 10px;font-size:12px}
+ .swatch{height:66px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #tabs{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100% - 16px,448px)}
+ #tabs button{font-size:10px;min-width:0}
+ #tools #config{display:none}
+}

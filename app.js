@@ -105,7 +105,12 @@ document.addEventListener('focusin',e=>{
   if(!e.target.closest('#more,#tools')) toggleTools(false);
 });
 function setTheme() {
-  const dark=data.theme==='dark';
+  const theme=findTheme(data.theme);
+  const dark=theme[2]==='Gece';
+  paintTheme(document.documentElement,theme);
+  $('themeName').textContent=theme[1];
+  for(const b of $('gallery').children) b.setAttribute('aria-pressed',String(b.dataset.theme===theme[0]));
+  $('themeMessage').textContent=data.themePending?'Tema bu cihazda kaydedildi.':'30 tema · Seçimin otomatik kaydedilir.';
   document.documentElement.classList.toggle('dark',dark);
   document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
   $('theme').innerHTML=icon(dark?'sun':'moon');
@@ -113,10 +118,7 @@ function setTheme() {
   $('theme').setAttribute('aria-label',$('theme').title);
 }
 $('theme').onclick=()=>{
-  refresh();
-  data.theme=data.theme==='dark'?'light':'dark';
-  save();
-  setTheme();
+  chooseTheme(document.documentElement.classList.contains('dark')?'light':'dark');
 };
 
 function status(n, y=yearOf(n)) {
@@ -164,17 +166,17 @@ function segments(m, r, w, palette, raysAt = r * 1.28, example = -1, rotation = 
     return line(xy(a,raysAt),xy(a,raysAt+r*.14),color,tip*.82);
   });
 }
-const small = {idle:'var(--unfilled)', now:'#ffaf65', done:'#f36a21', miss:'#dc4e48'};
-const large = {...small, idle:'#414350', now:'#ffb65c', done:'url(#ember)'};
+const small = {idle:'var(--unfilled)', now:'#ffaf65', done:'var(--orange)', miss:'#dc4e48'};
+const large = {...small, idle:'var(--arc)', now:'var(--glint)', done:'url(#ember)'};
 
 function drawDial() {
   const current = selected === currentWeek();
-  const defs = '<defs><linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="-140" y1="-140" x2="110" y2="120"><stop stop-color="#ffd173"/><stop offset=".52" stop-color="#ff853f"/><stop offset="1" stop-color="#ff574e"/></linearGradient></defs>';
+  const defs = '<defs><linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="-140" y1="-140" x2="110" y2="120"><stop stop-color="var(--glint)"/><stop offset=".52" stop-color="var(--orange)"/><stop offset="1" stop-color="var(--ember)"/></linearGradient></defs>';
   const ticks = list(60, i => line(xy(i*6,154),xy(i*6,i%5 ? 157:161),i%5 ? '#565762':'#a6a6b1',i%5 ? 1:1.7));
   const progress = circle(119,'none','stroke="#363746" stroke-width="6"')+
     circle(119,'none','id="progress" transform="rotate(-90)" stroke="url(#ember)" stroke-width="6" pathLength="86400"')+
-    circle(5.5,'#ffae61','id="hand" cy="-119" stroke="#271f20" stroke-width="2"');
-  $('ring').innerHTML = defs + circle(147,'#1b1c26') + ticks +
+    circle(5.5,'var(--glint)','id="hand" cy="-119" stroke="#271f20" stroke-width="2"');
+  $('ring').innerHTML = defs + circle(147,'var(--night)') + ticks +
     segments(selected,138,15,large,170) + (current ? progress : '');
   const waiting=current && today<startDay;
   $('leadDays').hidden=!waiting;
@@ -475,7 +477,8 @@ function openEditor(create){
   $('name').select();
 }
 $('newRing').onclick=()=>{ $('collection').close();openEditor(true); };
-$('edit').onclick=$('config').onclick=()=>openEditor(false);
+$('edit').onclick=()=>openEditor(false);
+setupSettings();
 $('form').onsubmit=e=>{
   e.preventDefault();
   const goal=$('name').value.trim(),type=$('form').elements.type.value;

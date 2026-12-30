@@ -106,3 +106,7 @@ main:before{display:none}
   #dialNav span{font-size:11px}
   #dialNav button{height:36px}
 }
+#cloud #register{display:block}
+#cloud #signedIn{display:block;overflow-wrap:anywhere;margin-bottom:8px}
+#cloud #register input{font-size:16px}
+#cloud #register summary{cursor:pointer;color:var(--muted);padding:12px 0}

@@ -1,5 +1,5 @@
 import {createClient} from '@libsql/client'
-import {createHash} from 'node:crypto'
+import {randomUUID,randomBytes} from 'node:crypto'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {service} from '../server.mjs'
@@ -14,8 +14,14 @@ test('Turso üzerinden iki hesabı eşleştir, ilerlemeyi oku ve deneme kayıtla
     server?.close()
     const db=createClient(config)
     try {
-      for(const id of ids) {
+      for(const email of ids) {
+        const [account]=(await db.execute({sql:'SELECT owner FROM zk_accounts WHERE email=?',args:[email]})).rows
+        if(!account) continue
+        const id=account.owner
         await db.batch([
+          {sql:'DELETE FROM zk_sessions WHERE owner=?',args:[id]},
+          {sql:'DELETE FROM zk_accounts WHERE owner=?',args:[id]},
+          {sql:'DELETE FROM zk_preferences WHERE owner=?',args:[id]},
           {sql:'DELETE FROM zk_state WHERE owner=?',args:[id]},
           {sql:'DELETE FROM zk_users WHERE id=?',args:[id]}
         ],'write')
@@ -30,13 +36,18 @@ test('Turso üzerinden iki hesabı eşleştir, ilerlemeyi oku ve deneme kayıtla
       body:JSON.stringify({action,...extra})})
     const result=await res.json()
     assert.equal(res.status,200,result.error)
-    if(result.key) ids.push(createHash('sha256').update(result.key).digest('hex'))
+    if(action==='register') ids.push(extra.email)
     return result
   }
   const rows=['goal','start','type','day'].map((field,i)=>['test',String(i+1),'first',field,
     i===3?'20819':'-1',['Deneme','20819','weekly','1'][i]])
-  const a=await post('','new',{rows})
-  const b=await post('','new')
+  const credentials=()=>({email:randomUUID()+'@example.invalid',password:randomBytes(18).toString('hex')})
+  const first=credentials()
+  const a=await post('','register',{...first,rows,theme:'skin-8'})
+  const b=await post('','register',credentials())
+  const session=await post('','login',first)
+  assert.equal(session.theme,'skin-8')
+  await post(session.key,'logout')
   const {invite}=await post(a.key,'invite')
   const joined=await post(b.key,'join',{code:invite})
   assert.deepEqual(joined.partner,a.mine)

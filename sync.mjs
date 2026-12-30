@@ -1,7 +1,8 @@
 import {createClient} from '@libsql/client'
-import {createHash,randomBytes} from 'node:crypto'
+import {randomBytes} from 'node:crypto'
+import {schema,credentials,identify,hash} from './auth.mjs'
 
-const hash = value => createHash('sha256').update(value).digest('hex')
+
 function check(ok,message='Geçersiz kayıt.') {
   if (!ok) throw Object.assign(new Error(message),{status:400})
 }
@@ -53,24 +54,28 @@ export function stats(rows, today=Math.floor((Date.now()+10800000)/86400000)) {
 export async function openSync(config) {
   const db=createClient(config)
   await db.batch([
+    ...schema,
+    'CREATE TABLE IF NOT EXISTS zk_preferences(owner TEXT PRIMARY KEY,theme TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS zk_users(id TEXT PRIMARY KEY,peer TEXT UNIQUE,invite TEXT UNIQUE,expires INTEGER)',
     `CREATE TABLE IF NOT EXISTS zk_state(owner TEXT,writer TEXT,tick INTEGER,target TEXT,field TEXT,day INTEGER,value TEXT,
       PRIMARY KEY(owner,target,field,day), UNIQUE(owner,writer,tick))`
   ],'write')
-  async function sync(key,{action='sync',code,rows=[]}) {
-    check(['new','sync','invite','join','leave'].includes(action))
+  async function sync(key,body,ip) {
+    const {action='sync',code,rows=[]}=body
+    check(['register','login','logout','sync','invite','join','leave'].includes(action),'Uygulamayı güncelle ve e-posta ile giriş yap.')
     validate(rows)
-    if(action==='new') key=randomBytes(32).toString('hex')
-    check(/^[a-f0-9]{64}$/.test(key),'Kişisel anahtar geçersiz.')
-    const me=hash(key)
+    const auth=await credentials(db,action,body,ip)
     const tx=await db.transaction('write')
     const run=async(sql,...args)=>(await tx.execute({sql,args})).rows
     try {
-      if(action==='new') await run('INSERT INTO zk_users(id) VALUES(?)',me)
+      const {me,result}=await identify(run,action,key,auth)
       const [user]=await run('SELECT peer FROM zk_users WHERE id=?',me)
-      check(user,'Kişisel anahtar bulunamadı.')
-      const result={}
-      if(action==='new') result.key=key
+      check(user)
+      if(body.theme!==undefined){
+        check(typeof body.theme==='string' && /^(light|dark|skin-(?:[1-9]|1[0-9]|2[0-8]))$/.test(body.theme),'Geçersiz tema.')
+        await run('INSERT INTO zk_preferences VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET theme=excluded.theme',me,body.theme)
+      }
+      result.theme=(await run('SELECT theme FROM zk_preferences WHERE owner=?',me))[0]?.theme
       if(action==='invite') {
         check(!user.peer,'Önce mevcut eşleşmeyi bitir.')
         result.invite=randomBytes(12).toString('hex')
@@ -117,11 +122,12 @@ export async function openSync(config) {
         }
         const body=JSON.parse(Buffer.concat(chunks).toString())
         check(body && typeof body==='object' && !Array.isArray(body))
-        return reply(await sync(request.headers.get('authorization')?.replace(/^Bearer /,''),body))
+        const key=request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
+        return reply(await sync(key,body,request.headers.get('x-vercel-forwarded-for') || 'local'))
       } catch(e) {
-        const status=e.status===400 || e instanceof SyntaxError ? 400 : 500
+        const status=[400,401,409,429].includes(e.status) ? e.status : e instanceof SyntaxError ? 400 : 500
         if(status===500) console.error('Eşitleme hatası',e.code || e.name)
-        return reply({error:e.status===400?e.message:'Eşitleme tamamlanamadı.'},status)
+        return reply({error:status!==500?e.message:'Eşitleme tamamlanamadı.'},status)
       }
     }
   }

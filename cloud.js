@@ -62,10 +62,20 @@
     }
     return [...items.values()];
   }
-  function showAccount(key){
-    $('register').hidden=!!key;
-    $('account').hidden=!key;
-    $('secret').value=key||'';
+  let creating=false;
+  function showAccount(account){
+    const legacy=account && !account.email;
+    $('register').hidden=!!account?.email;
+    $('account').hidden=!account;
+    $('signedIn').textContent=account?.email||'';
+    $('accountLabel').textContent=account?.email||(legacy?'E-posta ekle':'Giriş yap');
+    $('legacyEntry').hidden=!!account;
+    $('authToggle').hidden=!!legacy;
+    $('authInfo').textContent=legacy?'Halkalarını ve eşleşmeni korumak için eski hesabına e-posta ve şifre ekle.':
+      'Bu cihazdaki tüm halkalar giriş yaptığın hesapla birleştirilir.';
+    $('login').textContent=legacy?'E-postama bağla':creating?'Hesap oluştur':'Giriş yap';
+    $('authToggle').textContent=creating?'Zaten hesabım var':'Yeni hesap oluştur';
+    $('password').autocomplete=legacy||creating?'new-password':'current-password';
   }
   function display(result){
     $('pairing').hidden=!!result.partner;
@@ -110,50 +120,71 @@
     busy=$('cloudActions').disabled=true;
     try {
       const account=connected();
-      const key=account?.key || $('entry').value.trim();
-      if(!account && !['new','login'].includes(action)) return;
+      const key=account?.key || (action==='migrate'?$('entry').value.trim():'');
+      if(action==='migrate'){
+        if(!key) throw Error('Eski anahtarını gir.');
+        action='register';
+      }
+      const auth=['register','login'].includes(action);
+      if(!account && !auth) return;
       if(!isSecureContext || location.protocol==='file:') throw Error('Eşitleme için uygulamayı HTTPS sunucusundan aç.');
       const local=read();
       const initial=JSON.stringify(local.items);
       const empty=action==='login' && initial===JSON.stringify(fresh().items);
+      const theme=action==='register' || (account && local.themePending) ? local.theme : undefined;
       const rows=empty?[]:events(local.items,account?.rows||[]);
       const response=await fetch('/api/sync',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-        body:JSON.stringify({action:action==='login'?'sync':action,rows,code:$('code').value.trim()}),
+        body:JSON.stringify({action,rows,theme,code:$('code').value.trim(),
+          ...(auth?{email:$('email').value,password:$('password').value}:{})}),
         signal:AbortSignal.timeout(20000),redirect:'error'
       });
       const result=await response.json();
+      if(response.status===401 && account && connected()?.key===key){
+        localStorage.removeItem(storage);
+        showAccount(null);
+      }
       if(!response.ok) throw Error(result.error);
+      if(action==='logout'){
+        localStorage.removeItem(storage);
+        location.reload();
+        return;
+      }
+      if(auth) $('password').value=$('entry').value='';
       const token=result.key||key;
       if(connected()?.key!==account?.key) return;
       const latest=read();
       if(JSON.stringify(latest.items)!==initial){
-        localStorage.setItem(storage,JSON.stringify({key:token,rows}));
-        showAccount(token);
+        localStorage.setItem(storage,JSON.stringify({key:token,email:result.email,rows}));
+        showAccount(connected());
         setTimeout(()=>exchange(),100);
         return;
       }
       const incoming=materialize(result.rows);
-      if(incoming.length && JSON.stringify(incoming)!==initial){
-        latest.items=incoming;
+      const itemsChanged=incoming.length && JSON.stringify(incoming)!==initial;
+      const pending=latest.themePending && latest.theme!==theme && action!=='login';
+      const updateTheme=!pending && result.theme && (latest.theme!==result.theme || latest.themePending);
+      if(itemsChanged || updateTheme){
+        if(itemsChanged) latest.items=incoming;
+        if(updateTheme){ latest.theme=result.theme; delete latest.themePending; }
         data=latest;
         state=activeItem();
         save();
         render();
       }
-      localStorage.setItem(storage,JSON.stringify({key:token,rows:result.rows}));
-      showAccount(token);
+      localStorage.setItem(storage,JSON.stringify({key:token,email:result.email,rows:result.rows}));
+      showAccount(connected());
       $('entry').value='';
       display(result);
+      if(pending) setTimeout(()=>exchange(),250);
+      else if(result.theme) $('themeMessage').textContent='Hesabınla eşitlendi.';
       $('cloudStatus').textContent='Son eşitleme · '+new Date().toLocaleTimeString('tr-TR');
     } catch(e){
       $('cloudStatus').textContent='Eşitleme bekliyor. '+(e instanceof TypeError?'Sunucuya ulaşılamadı.':e.message);
     } finally { busy=$('cloudActions').disabled=false; }
   }
   $('disconnectCloud').onclick=()=>{
-    if(!confirm('Kişisel anahtarını sakladın mı? Yerel halkalar kalır. Mevcut paylaşım sürer.')) return;
-    localStorage.removeItem(storage);
-    location.reload();
+    if(confirm('Çıkış yapılsın mı? Halkalar bu cihazda kalır ve mevcut paylaşım sürer.')) exchange('logout');
   };
   window.addEventListener('storage',e=>{
     if(e.key===storage && JSON.parse(e.oldValue)?.key!==JSON.parse(e.newValue)?.key) location.reload();
@@ -161,13 +192,23 @@
   $('pair').onclick=()=>{
     $('cloud').showModal();
     if(volatile) { $('cloudStatus').textContent='Tarayıcı depolaması kapalı.'; return; }
-    showAccount(connected()?.key);
+    showAccount(connected());
     exchange();
   };
-  $('cloud').addEventListener('close',()=>{ $('cloud').querySelector('details').open=false; });
-  for(const id of ['secret','invitation']) $(id).onclick=()=>$(id).select();
-  for(const [id,action] of Object.entries({signup:'new',login:'login',pull:'sync',invite:'invite',join:'join',leave:'leave'}))
+  $('cloud').addEventListener('close',()=>{
+    $('legacyEntry').open=false;
+    $('password').value=$('entry').value='';
+  });
+  $('authToggle').onclick=()=>{creating=!creating; showAccount(connected());};
+  $('register').onsubmit=e=>{
+    e.preventDefault();
+    exchange(creating||connected()?'register':'login');
+  };
+  $('migrate').onclick=()=>{if($('register').reportValidity()) exchange('migrate');};
+  for(const id of ['invitation']) $(id).onclick=()=>$(id).select();
+  for(const [id,action] of Object.entries({pull:'sync',invite:'invite',join:'join',leave:'leave'}))
     $(id).onclick=()=>exchange(action);
+  if(!volatile) showAccount(connected());
   let timer;
   document.addEventListener('chain-change',()=>{
     clearTimeout(timer);

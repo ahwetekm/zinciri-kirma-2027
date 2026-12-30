@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="dashboard.css">
   <script defer src="quotes.js"></script>
   <script defer src="hand.js"></script>
+  <link rel="stylesheet" href="themes.css">
+  <script defer src="themes.js"></script>
   <script defer src="app.js?v=8"></script>
   <script defer src="cloud.js"></script>
   <script defer src="pwa.js"></script>
@@ -119,7 +121,20 @@
     <button id="tabYear"><svg><use href="#calendar"/></svg>Zincir</button>
     <button id="tabRings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="4"/><circle cx="17.5" cy="6.5" r="4"/><circle cx="6.5" cy="17.5" r="4"/><circle cx="17.5" cy="17.5" r="4"/></svg>Halkalar</button>
     <button id="tabPair" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1ZM16 5a3 3 0 0 1 0 6m1 2a6 6 0 0 1 5 6v1h-3"/></svg>Birlikte</button>
+    <button id="tabSettings" aria-haspopup="dialog"><svg><use href="#settings"/></svg>Ayarlar</button>
   </nav>
+  <dialog id="settingsSheet" aria-labelledby="settingsTitle">
+    <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
+    <h2 id="settingsTitle">Ayarlar</h2>
+    <button id="accountSettings"><span>Hesap ve eşitleme</span><small id="accountLabel">Giriş yap</small></button>
+    <div class="galleryHeading"><h3>Görünüm</h3><span id="themeName"></span></div>
+    <div id="filters" aria-label="Tema kategorileri"></div>
+    <div id="gallery" aria-label="Temalar"></div>
+    <p id="themeMessage" role="status"></p>
+    <label class="toggle"><input type="checkbox" id="reduceSetting">Animasyonları azalt</label>
+    <button id="editSettings">Halkayı düzenle</button>
+    <button id="exportSettings">Kaydı indir</button>
+  </dialog>
   <dialog id="installGuide" aria-labelledby="installTitle">
     <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
     <img src="icons/icon-180.png" alt="" width="72" height="72">
@@ -156,17 +171,19 @@
       <p>Bu bağlantıda kayıtlar cihazında kalır. İki kişinin birbirini otomatik takip etmesi için eşitleme sunucusu gerekir.</p>
     </section>
     <fieldset id="cloudActions">
-      <section id="register">
-        <p>Halkalarını Turso ile eşitle. Aynı kişisel anahtarla diğer cihazlarındaki kayıtları birleştirebilirsin.</p>
-        <button class="primary" id="signup">Hesap oluştur</button>
-        <label>Mevcut kişisel anahtar<input type="password" id="entry" autocomplete="off"></label>
-        <button id="login">Hesabıma bağlan</button>
-      </section>
-      <section id="account" hidden>
-        <details><summary>Kişisel anahtarım</summary>
-          <p>Bu anahtar hesabına tam erişim verir. Sakla ve kimseyle paylaşma.</p>
-          <input readonly id="secret" aria-label="Kişisel anahtar">
+      <form id="register">
+        <p id="authInfo">Bu cihazdaki halkalar hesabınla birleştirilir.</p>
+        <label>E-posta<input id="email" type="email" autocomplete="username" autocapitalize="none" required maxlength="254" placeholder="ad@ornek.com"></label>
+        <label>Şifre<input id="password" type="password" autocomplete="current-password" required placeholder="Şifren"></label>
+        <button type="submit" class="primary" id="login">Giriş yap</button>
+        <button type="button" id="authToggle">Yeni hesap oluştur</button>
+        <details id="legacyEntry"><summary>Eski hesabımı taşı</summary>
+          <label>Eski kişisel anahtar<input type="password" id="entry" autocomplete="off"></label>
+          <button type="button" id="migrate">E-postama bağla</button>
         </details>
+      </form>
+      <section id="account" hidden>
+        <strong id="signedIn"></strong>
         <button id="pull">Şimdi eşitle</button>
         <section id="pairing" hidden>
           <p>Eşleştiğinizde tüm halkalarınız ve ilerlemeniz birbirinize görünür. Herkes kendi halkalarını düzenler.</p>
@@ -177,7 +194,7 @@
         </section>
         <div id="scores"></div>
         <button id="leave" hidden>Paylaşımı sonlandır</button>
-        <button id="disconnectCloud">Bu cihazda eşitlemeyi kapat</button>
+        <button id="disconnectCloud">Çıkış yap</button>
       </section>
     </fieldset>
   </dialog>

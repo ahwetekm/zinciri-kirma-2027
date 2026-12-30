@@ -54,3 +54,13 @@ test('PWA sunucu dosyaları ve Pages alt dizininde çevrimdışı açılış',as
   assert.equal(offline('.env'),undefined)
   assert.equal((await fetch(base+'.env')).status,404)
 })
+
+test('30 benzersiz tema ve 5 koleksiyon',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const themes=vm.runInNewContext(await readFile('themes.js','utf8')+'\npalettes')
+  assert.equal(themes.length,30)
+  assert.equal(new Set(themes.map(t=>t[0])).size,30)
+  assert.equal(new Set(themes.map(t=>t[1])).size,30)
+  assert.equal(new Set(themes.map(t=>t[2])).size,5)
+  for(const theme of themes) for(const color of theme.slice(3,8)) assert.match(color,/^[a-f0-9]{6}$/)
+})

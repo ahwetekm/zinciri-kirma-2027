@@ -12,11 +12,11 @@ test('Vercel Node API ortam ayarları ve hesap erişimi',async()=>{
   process.env.TURSO_AUTH_TOKEN='local'
   const post=(action,key='')=>handler.fetch(new Request(url,{
     method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-    body:JSON.stringify({action})
+    body:JSON.stringify({action,email:"test@example.org",password:"123"})
   }))
-  const res=await post('new')
+  const res=await post('register')
   assert.equal(res.status,200)
   assert.equal(res.headers.get('cache-control'),'no-store')
   assert.equal((await post('sync',(await res.json()).key)).status,200)
-  assert.equal((await post('sync')).status,400)
+  assert.equal((await post('sync')).status,401)
 })

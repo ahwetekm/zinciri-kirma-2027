@@ -14,12 +14,16 @@ Hedeflerini haftalık halkalarla izle. Türkçe web uygulaması derleme gerektir
 
 Telefonda **Birlikte** sekmesinden, masaüstünde üst menüdeki iki kişi simgesinden, Android’de ana ekrandan, Mac’te kenar çubuğundan **Çift zinciri** bölümünü aç. Web ve API aynı adreste çalışır. Uygulamalara bu adresi HTTPS olarak gir.
 
-1. Her kişi ayrı hesap oluşturur. Kişisel anahtarı güvenli bir yerde sakla. Kendi diğer cihazlarında **Bağlan** ile aynı anahtarı kullan. Hesaba bağlanmak bu cihazın halkalarını hesaptakilerle birleştirir.
+1. Her kişi kendi e-postası ve şifresiyle ayrı hesap oluşturur. Kendi cihazlarında aynı hesapla giriş yap. Giriş yaptığında cihazdaki tüm yerel halkalar hesapla birleştirilir. Eski hesap açıksa **E-postama bağla** ile taşı. Başka cihazda önceki anahtarın varsa **Eski hesabımı taşı** ile bağla. Taşıma sonrasında diğer cihazlarda e-posta ile yeniden giriş yap.
 2. Biriniz **Davet oluştur** ile 24 saat geçerli, tek kullanımlık kodu paylaşır. Diğeriniz kendi hesabında kodla katılır. Yeni davet önceki kodu iptal eder.
 3. İkiniz de mevcut ve yeni tüm hedeflerin adını, bugünkü işareti, haftalık ilerlemeyi, seriyi ve toplam gün sayısını görürsünüz. Karşı taraf yalnızca özetleri okuyabilir. Her hesap aynı anda tek kişiyle eşleşebilir.
-4. **Paylaşımı sonlandır** iki tarafın erişimini keser. Önceden alınmış özetler sonraki eşitlemeye kadar görünebilir. **Bu cihazda eşitlemeyi kapat** yerel kayıtları korur ve hesabın paylaşımını sürdürür.
+4. **Paylaşımı sonlandır** iki tarafın erişimini keser. Önceden alınmış özetler sonraki eşitlemeye kadar görünebilir. **Çıkış yap** yerel kayıtları korur ve hesabın paylaşımını sürdürür.
 
-Uygulama açıkken yaklaşık 30 saniyede bir ve **Şimdi eşitle** ile güncelleme yapılır. Web sekmesi arka plandayken dönemsel sorgular durur. Bağlantı geri geldiğinde yerel değişiklikler gönderilir. Aynı halka kimliğindeki alanlar ve günler ayrı ayrı, en büyük işlem sayacı ve eşitlikte yazıcı kimliği ile birleşir. Aynı kimliğe sahip bağımsız hedefler çakışabilir. Birleştirmeden önce yedek al. Tema, bildirimler ve seçim cihazda kalır.
+Uygulama açıkken yaklaşık 30 saniyede bir ve **Şimdi eşitle** ile güncelleme yapılır. Web sekmesi arka plandayken dönemsel sorgular durur. Bağlantı geri geldiğinde yerel değişiklikler gönderilir. Aynı halka kimliğindeki alanlar ve günler ayrı ayrı, en büyük işlem sayacı ve eşitlikte yazıcı kimliği ile birleşir. Aynı kimliğe sahip bağımsız hedefler çakışabilir. Birleştirmeden önce yedek al. Bildirimler ve aktif halka cihazda kalır.
+
+## Ayarlar ve temalar
+
+Web veya iPhone PWA üzerinde **Ayarlar → Görünüm** bölümünde Sade, Tatlı, Doğa, Atölye ve Gece koleksiyonlarından bir tema seç. 30 tema arasında geçiş yapabilirsin. Oturum açıksa tercih hesaba kaydolur. Çevrimdışı seçimler bağlantı geri geldiğinde eşitlenir. **Hesap ve eşitleme** bölümünden oturum açabilir, davet oluşturabilir ve eşleşmeni yönetebilirsin.
 
 ### Sunucuyu başlatma
 
@@ -35,7 +39,7 @@ Tarayıcıda http://127.0.0.1:3000 adresini aç. Yerel dosya yerine Turso bağla
 
 Canlı kullanımda sunucu ortamına `TURSO_DATABASE_URL` (libsql adresi) ve `TURSO_AUTH_TOKEN` (yazma yetkili veritabanı anahtarı) tanımla. `npm start` ilk açılışta `zk_users` ve `zk_state` tablolarını oluşturur. `HOST` ve `PORT` varsayılan olarak 127.0.0.1 ve 3000. Sunucuyu HTTPS üzerinden yayınla. Yerel HTML dosyası yalnızca cihazda takip sağlar.
 
-Turso anahtarını istemciye koyma. Kişisel anahtar hesabın tüm yetkilerini taşır. Sunucu anahtarın özetini tutar. Tarayıcı ve uygulamalar anahtarı cihazda açık metin olarak saklar. Anahtar kurtarma yoktur. Güvenilir cihaz kullan. Sunucuda hesap oluşturma açıktır. Genel erişim vermeden önce ters vekil üzerinde istek ve kayıt limitleri uygula. İstek gövdesi sınırı 4 MB.
+Turso anahtarını yalnızca sunucuda tut. Şifreler rastgele tuz ve scrypt ile özetlenir. Oturum 30 gün geçerlidir. E-posta doğrulaması ve unutulan şifreyi yenileme henüz yoktur. Kısa şifreler kabul edilir. Benzersiz ve uzun bir şifre seç. Ortak cihazlarda yerel kayıtların oturum kapatılınca da kaldığını unutma.
 
 ## Başlangıç
 
@@ -74,7 +78,7 @@ Türkçe kaynaklar arasında [BKM Kitap](https://www.bkmkitap.com/blog/moral-ve-
 
 ## Kayıtlar
 
-Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Eşitlemeyi açmadığınız sürece kayıtlar bu tarayıcıda kalır. Site verilerini silmek yerel kayıtları ve varsa kişisel anahtarı siler.
+Her hedefin adı, türü, başlangıç tarihi, tamamlanan günler, tema ve animasyon tercihi tarayıcının `localStorage` alanına `zinciri-kirma.v2` anahtarıyla JSON olarak yazılır. İlk açılışta eski `zinciri-kirma.v1` kayıtları haftalık türdeki ilk halkaya aktarılır. Eski kayıt silinmez. 2027 öncesi kayıtlar seriye dahil edilmez. İşaretlenmeyen günler 1 Ocak 2027’den itibaren kırmızı gösterilir. Eşitlemeyi açmadığınız sürece kayıtlar bu tarayıcıda kalır. Site verilerini silmek yerel kayıtları ve varsa oturum bilgisini siler.
 
 ## Vercel yayını
 
