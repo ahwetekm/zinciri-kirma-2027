@@ -177,7 +177,7 @@ function drawDial() {
     circle(119,'none','id="progress" transform="rotate(-90)" stroke="url(#ember)" stroke-width="6" pathLength="86400"')+
     circle(5.5,'var(--glint)','id="hand" cy="-119" stroke="#271f20" stroke-width="2"');
   $('ring').innerHTML = defs + circle(147,'var(--night)') + ticks +
-    segments(selected,138,15,large,170) + (current ? progress : '');
+    '<g id="weekArcs">'+segments(selected,138,15,large,170)+'</g>' + (current ? progress : '');
   const waiting=current && today<startDay;
   $('leadDays').hidden=!waiting;
   $('face').classList.toggle('summary',!current);
@@ -419,6 +419,40 @@ $('map').onkeydown = e => {
     e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   }
 };
+// Only a local check-in should celebrate. Undo cancels any unfinished motion.
+let checkInEffects=[];
+function animateCheckIn(done){
+  for(const effect of checkInEffects) effect.cancel();
+  checkInEffects=[];
+  if(!done || reducedMotion()) return;
+  function play(el,frames,duration,delay=0){
+    if(!el?.animate) return;
+    checkInEffects.push(el.animate(frames,{duration,delay,fill:'backwards',easing:'ease-out'}));
+  }
+  const dual=document.body.classList.contains('dual');
+  const orbit=$('twins').querySelector('.orbitBody');
+  const paths=dual
+    ? (progress(state,today)<=threshold(state)?orbit.querySelectorAll('.latestArc path'):[])
+    : [$('weekArcs').children[today-monday(today)]];
+  for(const path of paths){
+    const length=Math.ceil(path.getTotalLength())+'px';
+    play(path,[{strokeDasharray:length,strokeDashoffset:length},
+               {strokeDasharray:length,strokeDashoffset:'0px'}],620);
+  }
+  play(dual?orbit:$('ring'),[
+    {transform:'scale(1)'},{transform:'scale(1.055)',offset:.65},{transform:'scale(1)'}
+  ],800);
+  const rise=[{opacity:0,transform:'translateY(7px) scale(.87)'},
+    {opacity:1,transform:'translateY(-2px) scale(1.1)'},{transform:'none'}];
+  if(dual) play($('myPoints'),rise,510);
+  play(dual?$('myStats'):$('runNow'),rise,520,110);
+  const badge=$('streak').parentElement;
+  play(badge,[{transform:'none'},{transform:'scale(1.14)',boxShadow:'0 0 0 7px var(--soft)'},
+    {transform:'none'}],740,120);
+  play(badge.querySelector('svg'),[{transform:'none'},{transform:'rotate(-14deg) scale(1.55)'},
+    {transform:'rotate(9deg) scale(1.22)'},{transform:'none'}],720,100);
+  play($('streak'),rise,480,140);
+}
 $('action').onclick = () => {
   const {day} = localTime();
   if (today !== day || selected !== currentWeek()) {
@@ -432,9 +466,7 @@ $('action').onclick = () => {
   save();
   render();
   $('notice').textContent=state.days[today]?'Bugün tamamlandı.':'Bugünkü kayıt geri alındı.';
-  if (state.days[today] && !reducedMotion()) {
-    $('ring').animate([{transform:'scale(1)'},{transform:'scale(1.045)'},{transform:'scale(1)'}],{duration:420,easing:'ease-out'});
-  }
+  animateCheckIn(!!state.days[today]);
 };
 $('help').onclick = () => {
   $('example').innerHTML=svg('0 0 360 78', list(5,i =>

@@ -53,6 +53,8 @@ html[data-collection="Sade"] #stars i{display:none}
 .duoNames button svg{height:17px;width:17px;transform:rotate(-90deg);opacity:.68}
 .duoArt{width:min(100%,70vh,690px);aspect-ratio:700/310;position:relative;margin:0 auto;container-type:inline-size}
 #twins{width:100%;height:100%;display:block;stroke:none;overflow:visible}
+#twins .orbitBody{transform-box:fill-box;transform-origin:center}
+#myPoints,#runNow{display:inline-block}
 .duoFace{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;gap:1cqw;pointer-events:none}
 .duoFace.mine{left:30%;color:var(--sunA)}
 .duoFace.theirs{left:70%;color:var(--sunB)}

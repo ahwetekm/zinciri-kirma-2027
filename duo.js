@@ -34,14 +34,20 @@
       list(n,k=>{
         const a=k*step+6,b=(k+1)*step-6;
         return segment(a,b,123,pal[i],20,.17)+segment(a,b,130,pal[i],1.5,.25)+
-          (k<count?segment(a,b,123,fill,20)+segment(a,b,128,'white',2,.33):'');
+          (k<count?'<g'+(k===count-1?' class="latestArc"':'')+'>'+
+            segment(a,b,123,fill,20)+segment(a,b,128,'white',2,.33)+'</g>':'');
       });
-    return '<g transform="translate('+x+' 155)">'+
+    return '<g transform="translate('+x+ ' 155)"><g class="orbitBody">'+
       '<circle r="133" fill="url(#mist'+i+')"/>'+dots+rim+
       '<circle r="101" stroke="'+pal[i]+'" stroke-opacity=".22" stroke-width="1" fill="none"/>'+
-      (!inactive&&count<n?segment(count*step+6,count*step+6.2,123,fill,20):'')+'</g>';
+      (!inactive&&count<n?segment(count*step+6,count*step+6.2,123,fill,20):'')+'</g></g>';
   }
+  let artKey;
   function art(left,right){
+    // A sync response must not replace the paths while they are drawing.
+    const key=[left.target,left.week,right?.target,right?.week].join('/');
+    if(key===artKey) return;
+    artKey=key;
     const defs=list(2,i=>'<linearGradient id="band'+i+'" x1="0" y1="0" x2="1" y2="1">'+
       '<stop stop-color="'+pal[i]+'"/><stop offset="1" stop-color="var(--bandEnd'+i+')"/></linearGradient>'+
       '<radialGradient id="mist'+i+'"><stop stop-color="'+pal[i]+'" stop-opacity=".01"/><stop offset="1" stop-color="'+pal[i]+'" stop-opacity=".12"/></radialGradient>');

@@ -1,6 +1,6 @@
 // Bump the version whenever a file in the shell changes.
 const prefix = 'zincir-' + self.registration.scope + '-';
-const version = prefix + '7';
+const version = prefix + '8';
 const shell = [
   'index.html','manifest.webmanifest','logo.svg','style.css','mobile.css','dashboard.css','themes.js','themes.css','duo.js','duo.css',
   'quotes.js','hand.js','app.js','cloud.js','pwa.js',
