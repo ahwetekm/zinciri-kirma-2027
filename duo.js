@@ -15,45 +15,28 @@
   const valid=()=>snapshot?.day===today;
   const markName={done:'Tamamlandı',now:'Bugün açık',miss:'Kaçırıldı',idle:'—'};
   const myMarks=()=>dayNames.map((_,i)=>status(monday(currentWeek())+i));
-  const pal=['var(--sunA)','var(--sunB)'];
-  // Highlighted arc, translucent tube and fine outer orbit for each half.
   function orbit(i,item){
-    const inactive=!item;
+    const color=i?'var(--other)':'var(--orange)';
+    const center=i?525:175;
     const n=item?.target||7, count=item?.week||0;
-    const fill='url(#band'+i+')', x=i?490:210;
-    const path=(from,to,r)=>'M'+xy(from,r)+'A'+r+' '+r+' 0 '+(to-from>180?1:0)+' 1 '+xy(to,r);
-    const segment=(a,b,r,color,width,opacity=1)=>
-      '<path d="'+path(a,b,r)+'" fill="none" stroke="'+color+'" opacity="'+opacity+'" stroke-width="'+width+'" stroke-linecap="round"/>';
-    const step=360/n;
-    const dots=list(60,k=>{
-      const a=(k*6)*Math.PI/180;
-      return '<circle cx="'+(Math.sin(a)*145)+'" cy="'+(-Math.cos(a)*145)+'" r="'+(k%5?1:2)+'" fill="'+pal[i]+'" opacity="'+(k%5?.33:.72)+'"/>';
-    });
-    const rim=inactive?
-      '<circle r="123" fill="none" stroke="'+pal[i]+'" stroke-opacity=".65" stroke-dasharray="2 10" stroke-width="4" stroke-linecap="round"/>':
+    const rim=!item?'<circle r="137" stroke="var(--wire)" stroke-width="4" stroke-dasharray="6 12"/>':
       list(n,k=>{
-        const a=k*step+6,b=(k+1)*step-6;
-        return segment(a,b,123,pal[i],20,.17)+segment(a,b,130,pal[i],1.5,.25)+
-          (k<count?'<g'+(k===count-1?' class="latestArc"':'')+'>'+
-            segment(a,b,123,fill,20)+segment(a,b,128,'white',2,.33)+'</g>':'');
+        const a=k*360/n+5,b=(k+1)*360/n-5;
+        const d='M'+xy(a,137)+'A137 137 0 0 1 '+xy(b,137);
+        const arc=stroke=>'<path d="'+d+'" stroke="'+stroke+'" stroke-width="16"/>';
+        return arc('var(--line)')+(k<count?
+          '<g'+(k===count-1?' class="latestArc"':'')+'>'+arc(color)+'</g>':'');
       });
-    return '<g transform="translate('+x+ ' 155)"><g class="orbitBody">'+
-      '<circle r="133" fill="url(#mist'+i+')"/>'+dots+rim+
-      '<circle r="101" stroke="'+pal[i]+'" stroke-opacity=".22" stroke-width="1" fill="none"/>'+
-      (!inactive&&count<n?segment(count*step+6,count*step+6.2,123,fill,20):'')+'</g></g>';
+    return '<g transform="translate('+center+' 155)"><g class="orbitBody">'+rim+'</g></g>';
   }
   let artKey;
   function art(left,right){
-    // A sync response must not replace the paths while they are drawing.
+    // Keep the active check-in animation intact during sync.
     const key=[left.target,left.week,right?.target,right?.week].join('/');
     if(key===artKey) return;
     artKey=key;
-    const defs=list(2,i=>'<linearGradient id="band'+i+'" x1="0" y1="0" x2="1" y2="1">'+
-      '<stop stop-color="'+pal[i]+'"/><stop offset="1" stop-color="var(--bandEnd'+i+')"/></linearGradient>'+
-      '<radialGradient id="mist'+i+'"><stop stop-color="'+pal[i]+'" stop-opacity=".01"/><stop offset="1" stop-color="'+pal[i]+'" stop-opacity=".12"/></radialGradient>');
-    $('twins').innerHTML='<defs>'+defs+'</defs>'+orbit(0,left)+orbit(1,right);
+    $('twins').innerHTML=orbit(0,left)+orbit(1,right);
   }
-  $('stars').innerHTML=list(78,i=>'<i style="left:'+((i*61+7)%101)+'%;top:'+((i*i*17+31*i+3)%103)+'%;animation-delay:-'+(i%11*.45)+'s">'+(i%9?'':'✦')+'</i>');
   function point(id,item){
     $(id+'Points').replaceChildren();
     const number=document.createElement('b');
@@ -61,7 +44,7 @@
     const target=document.createElement('small');
     target.textContent=' / '+item.target;
     $(id+'Points').append(number,target);
-    $(id+'Target').textContent=item.week>=item.target?'Hedef tamam':'Bu hafta';
+    $(id+'Target').textContent=item.done?'Bugün ✓':'Bu hafta';
     $(id+'Stats').textContent=item.streak+' gün seri · '+item.total+' gün toplam';
   }
   function week(left,right){
@@ -77,13 +60,8 @@
         '<span class="beads"><i class="'+a+'"></i><i class="'+b+'"></i></span></button>';
     });
     const i=dayFocus-start;
-    $('dayDetail').textContent=pickedDay!==null?
-      shortDate(dayFocus)+' · Ben: '+markName[left[i]]+' · Eşim: '+markName[right[i]]:
-      !partner()?'Davetin kabul edildiğinde ikinci halka burada görünecek.':
-      !peer()?'Eşin ilk halkasını oluşturduğunda haftanız başlayacak.':
-      both===7?'Yedi günün yedisinde de başardınız!':
-      both?'İki halkanın birleştiği günlerde ikiniz de hedefinizi tamamladınız.':
-      'İkiniz de tamamladığınızda günün iki halkası birleşir.';
+    $('dayDetail').textContent=pickedDay===null?'':
+      shortDate(dayFocus)+' · Ben '+markName[left[i]]+(peer()?' · Eşim '+markName[right[i]]:'');
   }
   function renderDuo(){
     const home=!overview&&selected===currentWeek();
@@ -91,31 +69,26 @@
     root.classList.toggle('dual',enabled);
     $('homeMode').hidden=!home;
     $('duo').hidden=!enabled;
-    $('homeHeadline').textContent=enabled?'İkimiz':'Bugün';
-    $('homeDate').textContent=longDate(today);
+    $('homeDate').textContent=enabled?format(today,{day:'numeric',month:'long',weekday:'long'}):'';
     $('soloMode').setAttribute('aria-pressed',String(!enabled));
     $('duoMode').setAttribute('aria-pressed',String(enabled));
     if(!enabled) return;
     if(lastPairDay!==today){ pickedDay=null;lastPairDay=today; }
     const right=peer(), linked=!!partner();
-    const left={target:threshold(state),week:progress(state,currentWeek()),streak:streak(),total:Object.keys(state.days)
+    const left={done:!!state.days[today],target:threshold(state),week:progress(state,currentWeek()),streak:streak(),total:Object.keys(state.days)
       .filter(d=>state.days[d]&&+d>=state.start&&+d<=today).length};
     const mine=myMarks(), other=right&&valid()?right.marks:dayNames.map(()=>'idle');
     $('myPick').querySelector('span').textContent=state.goal;
-    $('theirPick').querySelector('span').textContent=right?.goal||(linked?'Henüz halka yok':'Eşini davet et');
-    $('theirPick').disabled=linked&&!right;
+    $('theirPick').querySelector('span').textContent=right?.goal||(linked?'Hedef bekleniyor':'Henüz eşleşmedin');
+    $('theirPick').disabled=!right;
     art(left,right);
     point('my',left);
     if(right) point('their',right);
     else{
-      $('theirPoints').innerHTML=linked?icon('clock'):'<svg viewBox="0 0 64 64"><path d="M6 28 57 7 40 57 28 37 6 28Z M28 37 57 7 M28 37 23 51 35 47"/></svg>';
-      $('theirTarget').textContent=linked?'İlk hedef bekleniyor':'Davet';
-      $('theirStats').textContent=linked?'Eşleştiniz':'Henüz eşleşmedin';
+      $('theirPoints').innerHTML=icon('heart');
+      $('theirTarget').textContent='';
+      $('theirStats').textContent='';
     }
-    const both=!!state.days[today]&&right?.done&&valid();
-    $('sky').classList.toggle('together',!!both);
-    $('sky').classList.toggle('received',!!snapshot?.received&&valid());
-    $('bond').setAttribute('aria-label',linked?'Ortak haftayı gör':'Eşini davet et');
     const waiting=today<state.start;
     $('myDone').disabled=waiting;
     $('myDone').innerHTML=waiting?icon('calendar')+'Başlangıç · '+format(state.start,{day:'numeric',month:'long'}):
@@ -124,12 +97,10 @@
     $('sendHeart').innerHTML=linked?icon('heart')+(sent?'Gönderildi':sending?'Gönderiliyor…':'Kalp gönder'):
       icon('copyPair')+(snapshot?.pending?'Davet bekliyor':'Davet et');
     $('sendHeart').disabled=linked&&(sent||sending||offline||!valid());
-    $('duoStatus').textContent=message||(offline?'Bağlantı bekleniyor. Son alınan bilgiler gösteriliyor.':
-      !snapshot&&localAccount()?'Eşleşmen kontrol ediliyor…':
-      !linked?'Bir davetle iki ayrı hedefi yan yana takip edin.':
-      !valid()?'Yeni günün kayıtları bekleniyor.':
-      snapshot.received?(sent?'Bugün birbirinize kalp gönderdiniz.':'Eşin sana bir kalp gönderdi!'):
-      both?'Bugün ikiniz de başardınız!':sent?'Kalbin yolda. Yarın yeniden gönderebilirsin.':'Bugün bir kalple eşine destek ol.');
+    $('duoStatus').textContent=message||(offline?'Bağlantı bekleniyor.':
+      !snapshot&&localAccount()?'Eşleşme kontrol ediliyor…':
+      linked&&!valid()?'Güncelleniyor…':
+      snapshot?.received&&!sent?'Eşin sana bir kalp gönderdi.':'');
     week(mine,other);
   }
   function localAccount(){
@@ -174,11 +145,6 @@
     pickedDay=pickedDay===n?null:n;
     renderDuo();
     $('links').children[i].focus({preventScroll:true});
-  };
-  $('bond').onclick=()=>{
-    if(!partner()) return $('pair').click();
-    $('sharedDays').scrollIntoView({block:'nearest',behavior:reducedMotion()?'instant':'smooth'});
-    $('links').querySelector('.focusDay')?.focus({preventScroll:true});
   };
   $('sendHeart').onclick=()=>{
     if(!partner()) return $('pair').click();

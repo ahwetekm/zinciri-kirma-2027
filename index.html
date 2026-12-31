@@ -66,16 +66,15 @@
   <div id="network" role="status" hidden>Çevrimdışısın · Kayıtların bu cihazda saklanıyor</div>
   <div id="warning" role="alert" hidden>Tarayıcı kayda izin vermiyor. Değişiklikler bu sayfa kapanana kadar saklanacak.</div>
   <div id="homeMode">
-    <div><strong id="homeHeadline">İkimiz</strong><span id="homeDate"></span></div>
+    <span id="homeDate"></span>
     <div id="modes" role="group" aria-label="Ana sayfa görünümü">
       <button id="soloMode">Ben</button>
-      <button id="duoMode"><svg><use href="#heart"/></svg>İkimiz</button>
+      <button id="duoMode">İkimiz</button>
     </div>
   </div>
   <main>
     <section id="duo" aria-label="Çift zinciri" hidden>
-      <div id="sky">
-        <div id="stars" aria-hidden="true"></div>
+      <div>
         <div class="duoNames">
           <div><small>BEN</small><button id="myPick"><span></span><svg><use href="#back"/></svg></button></div>
           <div><small>EŞİM</small><button id="theirPick"><span></span><svg><use href="#back"/></svg></button></div>
@@ -84,10 +83,6 @@
           <svg id="twins" viewBox="0 0 700 310" aria-hidden="true"></svg>
           <div class="duoFace mine"><strong id="myPoints"></strong><span id="myTarget"></span></div>
           <div class="duoFace theirs"><strong id="theirPoints"></strong><span id="theirTarget"></span></div>
-          <button id="bond" aria-label="Birlikte"><svg><use href="#heart"/></svg></button>
-        </div>
-        <div id="duoStats">
-          <div id="myStats"></div><div id="theirStats"></div>
         </div>
         <div id="duoButtons">
           <button id="myDone"></button>
@@ -95,15 +90,19 @@
         </div>
         <div id="duoStatus" role="status"></div>
       </div>
-      <section id="sharedDays" aria-labelledby="sharedTitle">
-        <div class="duoSectionHead"><h2 id="sharedTitle">Bizim haftamız</h2><span id="sharedCount"></span></div>
+      <details id="sharedDays">
+        <summary>Bu hafta<span id="sharedCount"></span><svg><use href="#back"/></svg></summary>
         <div id="links"></div>
         <div id="dayDetail"></div>
-      </section>
-      <div class="duoFoot"><button id="myYear"><svg><use href="#calendar"/></svg>Yıllık zincirim</button>
-        <span id="duoTime"></span>
-        <button id="manageDuo">Eşleşme<svg class="next"><use href="#back"/></svg></button>
-      </div>
+        <div id="duoStats">
+          <div id="myStats"></div><div id="theirStats"></div>
+        </div>
+        <div class="duoFoot">
+          <button id="myYear">Yıllık zincirim</button>
+          <span id="duoTime"></span>
+          <button id="manageDuo">Eşleşme</button>
+        </div>
+      </details>
     </section>
     <dialog id="partnerGoals" aria-labelledby="otherTitle">
       <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>

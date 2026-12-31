@@ -1,87 +1,56 @@
-#homeMode{width:min(90vw,1100px);display:flex;align-items:center;justify-content:space-between;margin:6px auto 10px;flex:none}
-#homeMode>div:first-child{display:flex;align-items:baseline;gap:14px}
-#homeHeadline{font-size:30px;line-height:1.12;letter-spacing:-.05em}
-#homeDate{font-size:14px;color:var(--muted);font-weight:520}
-#modes{display:flex;gap:2px;align-items:center;background:var(--line);padding:4px;border-radius:22px}
-#modes button{height:34px;min-width:74px;padding:0 15px;gap:6px;font-size:14px;font-weight:610;border-radius:20px;color:var(--muted)}
-#modes svg{width:16px;height:16px}
-#modes [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #17112514}
-#modes [aria-pressed=true] svg{color:var(--orange);fill:currentColor}
-body.dual main :is(.intro,#scene,#controls){display:none!important}
+#homeMode,#duo{width:min(100% - 36px,620px);flex:none;margin-inline:auto}
+#homeMode{display:flex;align-items:center;justify-content:space-between;margin-block:12px 4px}
+#homeDate{font-size:clamp(13px,3.6vw,16px);color:var(--muted);font-weight:510}
+#modes{display:flex;background:var(--line);padding:3px;border-radius:14px}
+#modes button{height:34px;min-width:64px;padding-inline:10px;font-size:14px;font-weight:570;border-radius:11px;color:var(--muted)}
+#modes [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #1111}
+body:not(.dual) #homeMode{justify-content:center}
+body.dual main :is(.intro,#scene,#controls,#note){display:none!important}
 body.dual:not(.overview) main{
-  display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:flex-start;
-  width:100%;max-width:none;padding:8px 0 28px;overflow:auto;overflow-x:hidden;scrollbar-width:none;
-  -webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  width:100%;max-width:none;padding:0 0 28px;overflow:auto;scrollbar-width:none;
 }
-#duo,body.dual:not(.overview) main #note{width:min(90vw,1100px);max-width:none;flex:none;margin:0;position:relative;inset:auto}
-#duo{
-  --sunA:var(--accent);
-  --sunB:color-mix(in srgb,var(--orange) 32%,var(--ink));
-  --other:var(--sunB);
-  --bandEnd0:var(--orange);
-  --bandEnd1:var(--ink);
-  --card-radius:29px;
-  display:grid;gap:15px;container-type:inline-size;
-}
-.dark #duo{--sunA:var(--orange);--sunB:color-mix(in srgb,var(--orange) 36%,var(--ink));--bandEnd0:var(--glint)}
-html[data-collection="Atölye"] #duo{--card-radius:10px}
-html[data-collection="Tatlı"] #duo{--card-radius:33px}
-#sky{
-  isolation:isolate;position:relative;overflow:hidden;color:var(--ink);border-radius:var(--card-radius);
-  background:radial-gradient(ellipse at 18% 30%,color-mix(in srgb,var(--orange) 16%,transparent),transparent 52%),
-    radial-gradient(ellipse at 82% 75%,color-mix(in srgb,var(--sunB) 12%,transparent),transparent 56%),
-    linear-gradient(100deg,var(--soft) 49.9%,var(--surface) 50.1%);
-  padding:24px 0 17px;box-shadow:var(--shadow);
-}
-html[data-collection="Sade"] #stars i{display:none}
-#stars,#stars:before,#stars:after{position:absolute;inset:0;pointer-events:none;z-index:-1}
-#stars:before,#stars:after{content:"";border:1px solid var(--line);border-radius:50%;width:125%;height:65%;left:-12%;top:15%;transform:rotate(-12deg)}
-#stars:after{top:20%;transform:rotate(12deg)}
-#stars i{position:absolute;color:var(--accent);opacity:.38;line-height:1;font-style:normal;font-size:13px}
-#stars i:empty{width:2px;height:2px;border-radius:100%;background:var(--accent)}
-#stars i:not(:empty){animation:shimmer 5s ease-in-out infinite}
-@keyframes shimmer{50%{opacity:.85;transform:scale(.68) rotate(30deg)}}
-#sky:before{content:'';position:absolute;background-image:var(--print);background-size:54px;inset:0;opacity:.1;z-index:-1}
-.duoNames,#duoStats,#duoButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:80%;max-width:650px;margin:auto;text-align:center;align-items:center}
-.duoNames>div{min-width:0;color:var(--sunA)}
-.duoNames>div+div{color:var(--sunB)}
-.duoNames small{display:inline-flex;align-items:center;gap:6px;letter-spacing:.14em;font-size:11px;font-weight:750}
-.duoNames small:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%;box-shadow:0 0 12px currentColor}
-.duoNames button{display:flex;max-width:94%;margin:auto;font-weight:650;font-size:clamp(17px,2.4cqw,24px);letter-spacing:-.035em;color:var(--ink);min-height:39px;gap:5px}
-.duoNames button:hover{color:inherit}
+#duo{--other:color-mix(in srgb,var(--orange) 38%,var(--ink));container-type:inline-size;
+  margin-top:clamp(24px,8svh,92px)}
+.duoNames,#duoStats,#duoButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
+.duoNames small{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:570}
+.duoNames button{width:94%;margin:auto;min-height:48px;font-weight:620;font-size:clamp(16px,4.6cqw,22px);letter-spacing:-.035em;gap:4px}
 .duoNames button span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-.duoNames button svg{height:17px;width:17px;transform:rotate(-90deg);opacity:.68}
-.duoArt{width:min(100%,70vh,690px);aspect-ratio:700/310;position:relative;margin:0 auto;container-type:inline-size}
-#twins{width:100%;height:100%;display:block;stroke:none;overflow:visible}
+.duoNames button:disabled{color:var(--muted);font-weight:450;cursor:default}
+.duoNames button:disabled svg{display:none}
+.duoNames button svg,#sharedDays summary svg{width:15px;height:15px;transform:rotate(-90deg);color:var(--muted)}
+.duoArt{position:relative;aspect-ratio:700/310;margin:clamp(12px,3svh,28px) 0}
+#twins{width:100%;height:100%;display:block;overflow:visible}
 #twins .orbitBody{transform-box:fill-box;transform-origin:center}
 #myPoints,#runNow{display:inline-block}
-.duoFace{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;gap:1cqw;pointer-events:none}
-.duoFace.mine{left:30%;color:var(--sunA)}
-.duoFace.theirs{left:70%;color:var(--sunB)}
-.duoFace strong{font-size:9cqw;line-height:1;letter-spacing:-.07em;color:var(--ink);white-space:nowrap}
-.duoFace b{font-weight:670}
-.duoFace small{font-size:.52em;letter-spacing:-.03em;color:currentColor;opacity:.62;font-weight:510}
-.duoFace span{font-size:clamp(11px,2.4cqw,16px);font-weight:550}
-.duoFace svg{width:9cqw;height:9cqw;color:var(--sunB);stroke-width:2.7}
-#bond{position:absolute;top:50%;left:50%;translate:-50% -50%;width:11cqw;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);
-  background:var(--surface);box-shadow:0 0 0 6px #ffffff09,0 6px 22px #0b021d55,inset 0 2px 4px #fff2}
-#bond svg{color:var(--accent);width:48%;height:48%;stroke-width:1.55}
-:is(.received,.together) #bond{background:linear-gradient(135deg,var(--sunA),var(--sunB));box-shadow:0 0 30px var(--glint);animation:heartbeat 3.4s infinite ease-in-out}
-:is(.received,.together) #bond svg{fill:var(--surface);color:var(--surface)}
-@keyframes heartbeat{8%,24%{transform:scale(1.1)}0%,16%,32%,100%{transform:scale(1)}}
-#duoStats{font-size:14px;color:var(--ink);letter-spacing:-.01em}
-#duoButtons{margin-top:17px}
-#duoButtons button{width:88%;min-height:45px;justify-self:center;border-radius:15px;font-weight:650;letter-spacing:-.02em;font-size:15px}
-#duoButtons svg{width:19px;height:19px}
-#myDone{background:var(--sunA);color:var(--surface)}
-#myDone:disabled{background:var(--line);border:1px solid var(--line);color:var(--ink);cursor:default}
-#sendHeart{color:var(--surface);background:var(--sunB)}
-#sendHeart:disabled{background:var(--line);color:var(--sunB);cursor:default}
-#duoStatus{text-align:center;font-weight:460;font-size:13px;margin:14px 14px 0;color:var(--ink)}
-#sharedDays{background:var(--surface);border-radius:var(--card-radius);padding:20px clamp(18px,4cqw,46px) 17px;box-shadow:var(--shadow)}
-.duoSectionHead,.duoFoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.duoSectionHead h2{font-size:20px;letter-spacing:-.04em;margin:0}
-#sharedCount{font-size:14px;font-weight:650;color:var(--accent)}
+.duoFace{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;pointer-events:none}
+.duoFace.mine{left:25%}
+.duoFace.theirs{left:75%}
+.duoFace strong{font-size:clamp(32px,11cqw,60px);line-height:1;letter-spacing:-.055em;white-space:nowrap}
+.duoFace b{font-weight:600}
+.duoFace small{font-size:.56em;font-weight:450;letter-spacing:-.03em;color:var(--muted)}
+.duoFace span{font-size:clamp(12px,3.4cqw,15px);color:var(--muted)}
+.duoFace svg{width:32px;height:32px;color:var(--wire);stroke-width:1.4}
+#duoButtons button{width:90%;min-height:48px;justify-self:center;border-radius:15px;font-size:clamp(14px,4cqw,16px);font-weight:600;gap:6px}
+#duoButtons svg{height:18px;width:18px}
+#myDone{color:var(--paper);background:var(--ink)}
+#myDone:disabled{background:var(--line);color:var(--muted);cursor:default}
+#myDone:disabled svg{display:none}
+#sendHeart{color:var(--accent);background:var(--soft)}
+#sendHeart:disabled{color:var(--muted);background:transparent;cursor:default}
+#duoStatus,#dayDetail{text-align:center;color:var(--muted);font-size:14px;margin-top:16px}
+#duoStatus:empty,#dayDetail:empty,.duoFace span:empty{display:none}
+#sharedDays{margin:clamp(30px,6svh,64px) 2.5% 0;border-top:1px solid var(--line)}
+#sharedDays summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;font-weight:570;padding:20px 0}
+#sharedDays summary::-webkit-details-marker{display:none}
+#sharedDays[open] summary svg{transform:rotate(90deg)}
+#sharedCount{margin-left:auto;font-size:14px;color:var(--muted);font-weight:450}
+#duoStats{margin-block:18px;font-size:13px;color:var(--muted);gap:12px}
+#theirStats:empty{display:none}
+#duoStats:has(#theirStats:empty){display:block}
+.duoFoot{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.duoFoot button{height:44px;color:var(--accent);font-weight:550}
+#duoTime{color:var(--muted);font-variant-numeric:tabular-nums}
 #links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:800px;margin:9px auto}
 #links button{display:flex;flex-direction:column;padding:7px 1px;gap:4px;border-radius:16px}
 #links button:hover,#links .focusDay{background:var(--soft)}
@@ -95,57 +64,26 @@ html[data-collection="Sade"] #stars i{display:none}
 .beads .now{border-color:var(--muted)}
 .linked .beads{gap:0}
 .linked i+i{margin-left:-5px}
-#dayDetail{font-size:13px;text-align:center;color:var(--muted);min-height:18px}
-.duoFoot{font-size:14px;padding:0 10px}
-.duoFoot button{font-weight:630;min-height:36px}
-.duoFoot svg{width:17px;height:17px}
-#duoTime{color:var(--muted);font-variant-numeric:tabular-nums}
 #partnerGoals{width:430px}
 #partnerList{display:grid;gap:10px;margin-top:16px}
 #partnerList strong{overflow-wrap:anywhere}
-body.dual:not(.overview) main #note{display:grid;grid-template-columns:1fr auto;padding:16px 22px}
-body.dual #ink svg{max-height:88px}
-@media(min-width:991px){
-  #sky{display:grid;align-content:center}
-  #sky .duoNames,#sky #duoStats,#sky #duoButtons{width:min(80%,56vh,552px)}
-  #duo{gap:12px}
+@media(max-width:760px) and (orientation:portrait){
+  body.dual #myYear,body.dual #manageDuo{display:none}
+  .duoFoot{justify-content:center}
+  .beads i{width:12px;height:12px}
+  #links button{gap:4px}
 }
-@media(max-width:990px){
-  #homeMode,#duo,body.dual:not(.overview) main #note{width:min(94vw,680px)}
-  #homeHeadline{font-size:25px}
-  #homeMode>div:first-child{display:grid;gap:3px}
-  #homeDate{font-size:12px}
-  #sky .duoNames,#sky #duoStats,#sky #duoButtons{width:min(100%,670px)}
-  #sky{padding:22px 0 16px}
-  #duoStats{font-size:13px}
+@media(max-height:690px){
+  #duo{margin-top:18px;max-width:460px}
+  .duoArt{margin:12px 0}
+  #sharedDays{margin-top:24px}
 }
-@media(max-width:600px){
-  #homeMode{padding:0 5px;margin:7px auto 4px}
-  #homeDate{font-size:11px}
-  #modes button{font-size:13px;min-width:53px;padding:0 10px}
-  #duo{gap:12px}
-  #sky{padding-top:15px}
-  .duoNames button{font-size:15px;min-height:42px;max-width:90%}
-  .duoNames small{font-size:10px}
-  .duoArt{width:116%;margin-left:-8%;margin-block:3px 7px}
-  .duoFace strong{font-size:10cqw}
-  #duoStats{font-size:11px}
-  #duoButtons button{font-size:13px;min-height:44px;padding:4px;gap:4px}
-  #myDone:disabled svg{display:none}
-  #duoStatus,#dayDetail{font-size:12px;line-height:1.4}
-  .duoSectionHead h2{font-size:17px}
-  #sharedCount{font-size:12px}
-  #sharedDays{padding:16px 12px 12px}
-  .duoFoot{padding:0 4px;font-size:12px}
-  #myYear{display:none}
-  #links{margin:6px auto}
-  #links button{gap:3px}
-  #links small{font-size:11px}
-  .beads i{width:13px;height:13px}
+@media(max-width:360px){
+  #modes button{min-width:52px;padding-inline:7px}
+  #duoButtons button{font-size:13px}
 }
-@media(max-height:540px) and (orientation:landscape){
-  #homeMode{margin-block:0}
-  #homeHeadline{font-size:20px}
-  .duoArt{width:440px}
-  body.dual main #duo{width:min(92vw,680px)}
+@media(min-width:991px) and (min-height:541px){
+  body.dual :is(#rings,#pair){background:transparent;border-color:transparent;color:var(--ink)}
+  body.dual :is(#rings,#pair):hover{background:var(--soft)}
+  body.dual #tools .icon:not(#pair){color:var(--muted)}
 }
