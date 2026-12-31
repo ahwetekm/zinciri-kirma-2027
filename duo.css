@@ -1,3 +1,32 @@
+/* A stationary wallpaper behind both columns, using the chosen palette. */
+body.dual{
+  isolation:isolate;
+  background-image:radial-gradient(ellipse at 50% 42%,var(--paper) 27%,transparent 80%),
+    linear-gradient(145deg,color-mix(in srgb,var(--orange) 12%,var(--paper)),var(--paper) 54%,color-mix(in srgb,var(--orange) 9%,var(--paper)));
+}
+html[data-motif]:not([data-motif=""]) body.dual::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  --tile:clamp(74px,8vw,108px);
+  --half:calc(var(--tile) / 2);
+  background:radial-gradient(ellipse min(480px,63vw) 46% at 50% 45%,
+    color-mix(in srgb,var(--orange) 4%,transparent) 22%,
+    color-mix(in srgb,var(--orange) 12%,transparent) 68%,
+    color-mix(in srgb,var(--orange) 24%,transparent));
+  -webkit-mask:var(--print) 0 0/var(--tile) var(--tile) repeat,
+    var(--print) var(--half) var(--half)/var(--tile) var(--tile) repeat;
+  mask:var(--print) 0 0/var(--tile) var(--tile) repeat,
+    var(--print) var(--half) var(--half)/var(--tile) var(--tile) repeat;
+}
+html.dark[data-motif] body.dual::before{opacity:.65}
+html[data-motif="grain"] body.dual::before{--tile:48px}
+html[data-motif="grid"] body.dual::before{
+  -webkit-mask:none;mask:none;
+  background:linear-gradient(var(--orange) 1px,transparent 1px),
+    linear-gradient(90deg,var(--orange) 1px,transparent 1px);
+  background-size:32px 32px;opacity:.09;
+}
+body.dual #duo{--line:color-mix(in srgb,var(--orange) 17%,var(--paper))}
+body.dual #sharedDays[open]{background:color-mix(in srgb,var(--paper) 84%,transparent)}
 #homeMode,#duo{width:min(100% - 36px,620px);flex:none;margin-inline:auto}
 #homeMode{display:flex;align-items:center;justify-content:space-between;margin-block:12px 4px}
 #homeDate{font-size:clamp(13px,3.6vw,16px);color:var(--muted);font-weight:510}

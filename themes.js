@@ -48,6 +48,7 @@ function paintTheme(el,theme){
   const [id,,group,paper,surface,ink,tint,dial,motif]=theme;
   el.dataset.palette=id;
   el.dataset.collection=group;
+  el.dataset.motif=motif;
   const vars={paper,surface,ink,orange:tint,night:dial};
   for(const [name,value] of Object.entries(vars)) el.style.setProperty('--'+name,'#'+value);
   const tile='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="'+ornaments[motif]+'" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" transform="translate(15 15) scale(.75)"/></svg>';

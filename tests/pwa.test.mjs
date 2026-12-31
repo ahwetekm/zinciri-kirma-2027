@@ -64,3 +64,16 @@ test('30 benzersiz tema ve 5 koleksiyon',async()=>{
   assert.equal(new Set(themes.map(t=>t[2])).size,5)
   for(const theme of themes) for(const color of theme.slice(3,8)) assert.match(color,/^[a-f0-9]{6}$/)
 })
+
+test('Temayı değiştirince önceki desen temizlenir ve her motifin çizimi vardır',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const {paintTheme,palettes}=vm.runInNewContext(await readFile('themes.js','utf8')+'\n({paintTheme,palettes})')
+  const vars={}
+  const el={dataset:{},style:{setProperty:(key,value)=>vars[key]=value}}
+  for(const theme of [...palettes,palettes[0]]){
+    paintTheme(el,theme)
+    assert.equal(el.dataset.motif,theme[8])
+    if(!theme[8]) assert.equal(vars['--print'],'none')
+    else assert.match(decodeURIComponent(vars['--print']),/<path d="M[0-9]/)
+  }
+})
