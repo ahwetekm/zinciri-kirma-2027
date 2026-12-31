@@ -115,6 +115,11 @@
       }
     }
   }
+  const notifyDuo=detail=>document.dispatchEvent(new CustomEvent('duo-update',{detail}));
+  document.addEventListener('duo-heart',()=>{
+    if(busy || volatile || !connected()) notifyDuo({action:'heart',error:'Eşitleme tamamlanınca tekrar dene.'});
+    else exchange('heart');
+  });
   async function exchange(action='sync'){
     if(busy || volatile) return;
     busy=$('cloudActions').disabled=true;
@@ -143,6 +148,7 @@
       if(response.status===401 && account && connected()?.key===key){
         localStorage.removeItem(storage);
         showAccount(null);
+        notifyDuo({result:null});
       }
       if(!response.ok) throw Error(result.error);
       if(action==='logout'){
@@ -153,6 +159,8 @@
       if(auth) $('password').value=$('entry').value='';
       const token=result.key||key;
       if(connected()?.key!==account?.key) return;
+      const {partner,day,sent,received,pending:invitePending}=result;
+      notifyDuo({action,result:{partner,day,sent,received,pending:invitePending}});
       const latest=read();
       if(JSON.stringify(latest.items)!==initial){
         localStorage.setItem(storage,JSON.stringify({key:token,email:result.email,rows}));
@@ -180,6 +188,7 @@
       else if(result.theme) $('themeMessage').textContent='Hesabınla eşitlendi.';
       $('cloudStatus').textContent='Son eşitleme · '+new Date().toLocaleTimeString('tr-TR');
     } catch(e){
+      notifyDuo({action,offline:!navigator.onLine,error:action==='heart'?'Kalp gönderilemedi. Yeniden dene.':'Eşitleme bekleniyor.'});
       $('cloudStatus').textContent='Eşitleme bekliyor. '+(e instanceof TypeError?'Sunucuya ulaşılamadı.':e.message);
     } finally { busy=$('cloudActions').disabled=false; }
   }

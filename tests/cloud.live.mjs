@@ -19,6 +19,7 @@ test('Turso üzerinden iki hesabı eşleştir, ilerlemeyi oku ve deneme kayıtla
         if(!account) continue
         const id=account.owner
         await db.batch([
+          {sql:'DELETE FROM zk_hearts WHERE sender=?',args:[id]},
           {sql:'DELETE FROM zk_sessions WHERE owner=?',args:[id]},
           {sql:'DELETE FROM zk_accounts WHERE owner=?',args:[id]},
           {sql:'DELETE FROM zk_preferences WHERE owner=?',args:[id]},
@@ -53,6 +54,8 @@ test('Turso üzerinden iki hesabı eşleştir, ilerlemeyi oku ve deneme kayıtla
   assert.deepEqual(joined.partner,a.mine)
   assert.deepEqual((await post(a.key,'sync')).partner,[])
   assert.deepEqual((await post(a.key,'sync')).rows.sort(),rows.sort())
+  assert.equal((await post(a.key,'heart')).sent,true)
+  assert.equal((await post(b.key,'sync')).received,true)
   await post(a.key,'leave')
   assert.equal((await post(b.key,'sync')).partner,undefined)
 })

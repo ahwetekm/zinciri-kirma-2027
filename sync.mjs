@@ -55,6 +55,7 @@ export async function openSync(config) {
   const db=createClient(config)
   await db.batch([
     ...schema,
+    'CREATE TABLE IF NOT EXISTS zk_hearts(sender TEXT PRIMARY KEY,recipient TEXT NOT NULL,day INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS zk_preferences(owner TEXT PRIMARY KEY,theme TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS zk_users(id TEXT PRIMARY KEY,peer TEXT UNIQUE,invite TEXT UNIQUE,expires INTEGER)',
     `CREATE TABLE IF NOT EXISTS zk_state(owner TEXT,writer TEXT,tick INTEGER,target TEXT,field TEXT,day INTEGER,value TEXT,
@@ -62,7 +63,7 @@ export async function openSync(config) {
   ],'write')
   async function sync(key,body,ip) {
     const {action='sync',code,rows=[]}=body
-    check(['register','login','logout','sync','invite','join','leave'].includes(action),'Uygulamayı güncelle ve e-posta ile giriş yap.')
+    check(['register','login','logout','sync','heart','invite','join','leave'].includes(action),'Uygulamayı güncelle ve e-posta ile giriş yap.')
     validate(rows)
     const auth=await credentials(db,action,body,ip)
     const tx=await db.transaction('write')
@@ -87,7 +88,16 @@ export async function openSync(config) {
         check(!user.peer && other && other.id!==me,'Davet geçersiz veya kullanılmış.')
         await run('UPDATE zk_users SET peer=CASE WHEN id=? THEN ? ELSE ? END,invite=NULL WHERE id IN (?,?)',me,other.id,me,me,other.id)
       }
-      if(action==='leave') await run('UPDATE zk_users SET peer=NULL,invite=NULL WHERE id=? OR peer=?',me,me)
+      const day=Math.floor((Date.now()+10800000)/86400000)
+      if(action==='heart'){
+        check(user.peer,'Önce eşinle eşleş.')
+        await run(`INSERT INTO zk_hearts VALUES(?,?,?) ON CONFLICT(sender)
+          DO UPDATE SET day=excluded.day,recipient=excluded.recipient WHERE zk_hearts.day<excluded.day`,me,user.peer,day)
+      }
+      if(action==='leave'){
+        await run('DELETE FROM zk_hearts WHERE sender=? OR recipient=?',me,me)
+        await run('UPDATE zk_users SET peer=NULL,invite=NULL WHERE id=? OR peer=?',me,me)
+      }
       if(rows.length) await run(`INSERT INTO zk_state
         SELECT ?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),
           json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]')
@@ -99,8 +109,14 @@ export async function openSync(config) {
       const get=async id=>(await run('SELECT writer,tick,target,field,day,value FROM zk_state WHERE owner=? ORDER BY target,day',id))
         .map(r=>[r.writer,String(r.tick),r.target,r.field,String(r.day),r.value])
       result.rows=await get(me)
-      result.mine=stats(result.rows)
-      if(peer) result.partner=stats(await get(peer))
+      result.day=day
+      result.mine=stats(result.rows,day)
+      if(peer){
+        result.partner=stats(await get(peer),day)
+        const hearts=await run('SELECT sender FROM zk_hearts WHERE day=? AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))',day,me,peer,peer,me)
+        result.sent=hearts.some(row=>row.sender===me)
+        result.received=hearts.some(row=>row.sender===peer)
+      }
       await tx.commit()
       return result
     } finally { tx.close() }

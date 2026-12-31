@@ -202,6 +202,7 @@ function updateClock(left) {
     $('leadDays').textContent=Math.floor(seconds/86400)+' gün';
     left=seconds%86400;
   }
+  $('duoTime').textContent=(today<startDay?'Başlangıca ':'Günün bitimine ')+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(pad).join(':');
   $('digits').innerHTML = [Math.floor(left/3600), Math.floor(left/60)%60, left%60]
     .map(n=>[...pad(n)].map(d=>'<span>'+d+'</span>').join('')).join('<i>:</i>');
   $('progress').setAttribute('stroke-dasharray',elapsed+' 86400');
@@ -352,10 +353,16 @@ function render() {
   if (overview) drawYear();
   else drawWeek();
   renderNote();
+  document.dispatchEvent(new Event('chain-render'));
 }
 // Keep the selected week under the camera while changing scale.
 const reducedMotion = () => data.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function switchView(out) {
+  if(document.body.classList.contains('dual') || (overview && document.body.dataset.mode==='duo')){
+    overview=out;
+    render();
+    return;
+  }
   const near=$('near'), far=$('far');
   const intro=document.querySelector('.intro');
   for (const el of [near,far,intro,$('controls')]) el.getAnimations().forEach(a=>a.cancel());

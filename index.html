@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="themes.css">
   <script defer src="themes.js"></script>
   <script defer src="app.js?v=8"></script>
+  <link rel="stylesheet" href="duo.css">
+  <script defer src="duo.js"></script>
   <script defer src="cloud.js"></script>
   <script defer src="pwa.js"></script>
 </head>
@@ -31,6 +33,8 @@
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.25"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></symbol>
     <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></symbol>
     <symbol id="pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0ZM14 6l4 4"/></symbol>
+    <symbol id="copyPair" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M19 7v6m-3-3h6"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.7 13C-2 6 6.1-1 12 6 17.9-1 26 6 20.3 13Z"/></symbol>
     <symbol id="flame" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M13 1C13 7 5 8 5 15a7.4 7.4 0 0 0 14.8 0c0-2.8-1.6-5-3.1-6.3.2 2.4-.7 3.4-1.3 3.9C17.4 6.8 14.9 3.1 13 1Z"/><path fill="#ffda89" stroke="none" d="M12.6 13.2c.1 2-3.2 3.5-3.2 6a3.1 3.1 0 0 0 6.2 0c0-2.1-1.3-3.9-3-6Z"/></symbol>
     <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M9.3 9a2.8 2.8 0 1 1 4.5 2.4C12.4 12.4 12 12.7 12 14m0 2.9v.1"/></symbol>
     <symbol id="settings" viewBox="0 0 24 24"><path d="m9.5 4 .6-2h3.8l.6 2 2.2 1.3 2.2-.4 1.9 3.3-1.5 1.7v3.9l1.5 1.8-1.9 3.3-2.3-.4-2.1 1.3-.6 2.2h-3.8l-.6-2.2-2.1-1.3-2.3.4-1.9-3.3 1.5-1.8V9.9L3.2 8.2l1.9-3.3 2.2.4Z"/><circle cx="12" cy="12" r="3.35"/></symbol>
@@ -61,7 +65,51 @@
   </header>
   <div id="network" role="status" hidden>Çevrimdışısın · Kayıtların bu cihazda saklanıyor</div>
   <div id="warning" role="alert" hidden>Tarayıcı kayda izin vermiyor. Değişiklikler bu sayfa kapanana kadar saklanacak.</div>
+  <div id="homeMode">
+    <div><strong id="homeHeadline">İkimiz</strong><span id="homeDate"></span></div>
+    <div id="modes" role="group" aria-label="Ana sayfa görünümü">
+      <button id="soloMode">Ben</button>
+      <button id="duoMode"><svg><use href="#heart"/></svg>İkimiz</button>
+    </div>
+  </div>
   <main>
+    <section id="duo" aria-label="Çift zinciri" hidden>
+      <div id="sky">
+        <div id="stars" aria-hidden="true"></div>
+        <div class="duoNames">
+          <div><small>BEN</small><button id="myPick"><span></span><svg><use href="#back"/></svg></button></div>
+          <div><small>EŞİM</small><button id="theirPick"><span></span><svg><use href="#back"/></svg></button></div>
+        </div>
+        <div class="duoArt">
+          <svg id="twins" viewBox="0 0 700 310" aria-hidden="true"></svg>
+          <div class="duoFace mine"><strong id="myPoints"></strong><span id="myTarget"></span></div>
+          <div class="duoFace theirs"><strong id="theirPoints"></strong><span id="theirTarget"></span></div>
+          <button id="bond" aria-label="Birlikte"><svg><use href="#heart"/></svg></button>
+        </div>
+        <div id="duoStats">
+          <div id="myStats"></div><div id="theirStats"></div>
+        </div>
+        <div id="duoButtons">
+          <button id="myDone"></button>
+          <button id="sendHeart"></button>
+        </div>
+        <div id="duoStatus" role="status"></div>
+      </div>
+      <section id="sharedDays" aria-labelledby="sharedTitle">
+        <div class="duoSectionHead"><h2 id="sharedTitle">Bizim haftamız</h2><span id="sharedCount"></span></div>
+        <div id="links"></div>
+        <div id="dayDetail"></div>
+      </section>
+      <div class="duoFoot"><button id="myYear"><svg><use href="#calendar"/></svg>Yıllık zincirim</button>
+        <span id="duoTime"></span>
+        <button id="manageDuo">Eşleşme<svg class="next"><use href="#back"/></svg></button>
+      </div>
+    </section>
+    <dialog id="partnerGoals" aria-labelledby="otherTitle">
+      <button class="icon dismiss" aria-label="Kapat"><svg><use href="#close"/></svg></button>
+      <h2 id="otherTitle">Eşimin halkaları</h2>
+      <div id="partnerList"></div>
+    </dialog>
     <div class="intro">
       <h1><button id="edit" title="Hedefi düzenle"><span id="goal"></span><svg><use href="#pencil"/></svg></button></h1>
       <div class="subtitle" id="when"><svg><use href="#calendar"/></svg><span id="date"></span><b></b><span id="week"></span></div>
