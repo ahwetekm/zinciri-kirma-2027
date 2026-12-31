@@ -26,7 +26,10 @@
     return;
   }
   const storage='zinciri-kirma.cloud';
-  const connected=()=>JSON.parse(localStorage.getItem(storage)||'null');
+  function connected(){
+    try{return JSON.parse(localStorage.getItem(storage)||'null');}
+    catch{return null;}
+  }
   const fieldKey=([,,id,field,day])=>JSON.stringify([id,field,day]);
   let busy=false;
   // Use the same (tick,writer) ordering as native SQLite, retaining undo records.
@@ -80,8 +83,10 @@
   function display(result){
     $('pairing').hidden=!!result.partner;
     if(result.invite) $('invitation').value=result.invite;
-    if(!result.pending) $('invitation').value=$('code').value='';
-    $('issued').hidden=!$('invitation').value;
+    if(!result.pending) $('invitation').value='';
+    if(result.partner) $('code').value='';
+    $('invite').textContent=result.pending?'Yeni kod oluştur':'Davet oluştur';
+    $('copyInvite').hidden=$('issued').hidden=!$('invitation').value;
     $('leave').hidden=!result.partner && !result.pending;
     $('leave').textContent=result.pending?'Bekleyen daveti iptal et':'Paylaşımı sonlandır';
     $('scores').replaceChildren();
@@ -111,7 +116,7 @@
         bar.max=item.target;
         bar.value=item.week;
         bar.setAttribute('aria-label','Haftalık ilerleme');
-        append(card,'small',`Hafta ${item.week}/${item.target} · Seri ${item.streak} · Toplam ${item.total} gün`);
+        append(card,'small',`Hafta ${weekLabel(item.week,item.target)} · Seri ${item.streak} · Toplam ${item.total} gün`);
       }
     }
   }
@@ -121,8 +126,12 @@
     else exchange('heart');
   });
   async function exchange(action='sync'){
-    if(busy || volatile) return;
-    busy=$('cloudActions').disabled=true;
+    if(busy || volatile || (action==='sync'&&!connected())) return;
+    busy=true;
+    // Leave text inputs editable while a background refresh is in flight.
+    if(action==='sync'){
+      for(const button of $('account').querySelectorAll('button:not(#copyInvite)')) button.disabled=true;
+    }else $('cloudActions').disabled=true;
     try {
       const account=connected();
       const key=account?.key || (action==='migrate'?$('entry').value.trim():'');
@@ -159,8 +168,8 @@
       if(auth) $('password').value=$('entry').value='';
       const token=result.key||key;
       if(connected()?.key!==account?.key) return;
-      const {partner,day,sent,received,pending:invitePending}=result;
-      notifyDuo({action,result:{partner,day,sent,received,pending:invitePending}});
+      const {partner,partnerRefs,day,sent,received,pending:invitePending}=result;
+      notifyDuo({action,result:{partner,partnerRefs,day,sent,received,pending:invitePending}});
       const latest=read();
       if(JSON.stringify(latest.items)!==initial){
         localStorage.setItem(storage,JSON.stringify({key:token,email:result.email,rows}));
@@ -182,15 +191,17 @@
       }
       localStorage.setItem(storage,JSON.stringify({key:token,email:result.email,rows:result.rows}));
       showAccount(connected());
-      $('entry').value='';
       display(result);
       if(pending) setTimeout(()=>exchange(),250);
       else if(result.theme) $('themeMessage').textContent='Hesabınla eşitlendi.';
       $('cloudStatus').textContent='Son eşitleme · '+new Date().toLocaleTimeString('tr-TR');
     } catch(e){
-      notifyDuo({action,offline:!navigator.onLine,error:action==='heart'?'Kalp gönderilemedi. Yeniden dene.':'Eşitleme bekleniyor.'});
-      $('cloudStatus').textContent='Eşitleme bekliyor. '+(e instanceof TypeError?'Sunucuya ulaşılamadı.':e.message);
-    } finally { busy=$('cloudActions').disabled=false; }
+      notifyDuo({action,offline:!navigator.onLine,error:action==='heart'?'Kalp gönderilemedi. Yeniden dene.':action==='sync'?'Eşitleme bekleniyor.':''});
+      $('cloudStatus').textContent=e instanceof TypeError?'Sunucuya ulaşılamadı.':e.message;
+    } finally {
+      busy=$('cloudActions').disabled=false;
+      for(const button of $('account').querySelectorAll('button')) button.disabled=false;
+    }
   }
   $('disconnectCloud').onclick=()=>{
     if(confirm('Çıkış yapılsın mı? Halkalar bu cihazda kalır ve mevcut paylaşım sürer.')) exchange('logout');
@@ -214,9 +225,26 @@
     exchange(creating||connected()?'register':'login');
   };
   $('migrate').onclick=()=>{if($('register').reportValidity()) exchange('migrate');};
-  for(const id of ['invitation']) $(id).onclick=()=>$(id).select();
+  $('invitation').onclick=()=>$('invitation').select();
+  $('copyInvite').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText($('invitation').value);
+      $('cloudStatus').textContent='Davet kodu kopyalandı.';
+    }catch{
+      $('invitation').focus();
+      $('invitation').select();
+      $('cloudStatus').textContent='Seçili kodu kopyalayabilirsin.';
+    }
+  };
   for(const [id,action] of Object.entries({pull:'sync',invite:'invite',join:'join',leave:'leave'}))
-    $(id).onclick=()=>exchange(action);
+    $(id).onclick=()=>{
+      if(action==='join'){
+        $('code').value=$('code').value.trim().toLowerCase();
+        if(!$('code').reportValidity()) return;
+      }
+      if(action==='leave' && !confirm($('leave').textContent+'?')) return;
+      exchange(action);
+    };
   if(!volatile) showAccount(connected());
   let timer;
   document.addEventListener('chain-change',()=>{

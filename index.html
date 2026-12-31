@@ -76,8 +76,8 @@
     <section id="duo" aria-label="Çift zinciri" hidden>
       <div>
         <div class="duoNames">
-          <div><small>BEN</small><button id="myPick"><span></span><svg><use href="#back"/></svg></button></div>
-          <div><small>EŞİM</small><button id="theirPick"><span></span><svg><use href="#back"/></svg></button></div>
+          <div><small>BEN</small><button id="myPick" aria-haspopup="dialog"><span></span><svg><use href="#back"/></svg></button></div>
+          <div><small>EŞİM</small><button id="theirPick" aria-haspopup="dialog"><span></span><svg><use href="#back"/></svg></button></div>
         </div>
         <div class="duoArt">
           <svg id="twins" viewBox="0 0 700 310" aria-hidden="true"></svg>
@@ -92,8 +92,8 @@
       </div>
       <details id="sharedDays">
         <summary>Bu hafta<span id="sharedCount"></span><svg><use href="#back"/></svg></summary>
-        <div id="links"></div>
-        <div id="dayDetail"></div>
+        <div id="links" role="group" aria-label="Haftanın günleri"></div>
+        <div id="dayDetail" role="status"></div>
         <div id="duoStats">
           <div id="myStats"></div><div id="theirStats"></div>
         </div>
@@ -202,10 +202,10 @@
     <p>Takip 1 Ocak 2027 Cuma günü Türkiye saatiyle 00.00’da başlar. Kalan gün sayısı bugünü de içerir.</p>
     <p><strong>Halkalarım</strong> bölümünden yeni hedefler ekleyebilir ve her birinin ilerlemesini ayrı takip edebilirsin. Haftalık hedefte ilk dört gün çeyreklerle, son üç gün çizgilerle gösterilir. Günlük hedefte yedi eşit dilim vardır.</p>
     <div id="example"></div>
-    <p>Hedefini tamamladığında <strong>Yapıldı</strong>’ya bas. İşaretin turuncu olur. Yıllık görünümde haftalık hedefin halkası en az dört günde, günlük hedefinki yedi günün tamamında boyanır. Sayım pazartesi başlar. Kısa ilk haftada yalnızca takip edilen günler sayılır. Bugünkü kaydını gece yarısına kadar geri alabilirsin.</p>
+    <p>Hedefini tamamladığında <strong>Yapıldı</strong>’ya bas. Halkan seçtiğin temanın renginde dolar. Yıllık görünümde haftalık hedefin halkası en az dört günde, günlük hedefinki yedi günün tamamında boyanır. Sayım pazartesi başlar. Kısa ilk haftada yalnızca takip edilen günler sayılır. Bugünkü kaydını gece yarısına kadar geri alabilirsin.</p>
     <p>Türkiye saatiyle gece yarısında işaretlenmemiş gün kırmızıya döner ve kesintisiz gün serisi sıfırlanır. Halkanın başlangıcından önceki günler boş kalır.</p>
     <p><strong>Tüm zinciri gör</strong> ile yılın haftalarına bakabilir, bir halkaya dokunarak o haftayı açabilirsin.</p>
-    <p>Her gece 00.00’da yeni bir kitap alıntısı açılır. Önceki haftaların halkalarına dokunarak o haftanın tüm sözlerini okuyabilirsin. Bu hafta yalnızca bugüne kadar açılanlar görünür.</p>
+    <p>Her gece 00.00’da yeni bir kitap alıntısı açılır. Bir hafta seçip <strong>Haftanın sözleri</strong> ile o haftanın alıntılarına ulaşabilirsin. Bu hafta yalnızca bugüne kadar açılanlar görünür.</p>
     <button class="primary dismiss">Anladım</button>
   </dialog>
   <dialog id="cloud" aria-labelledby="cloudTitle">
@@ -236,7 +236,8 @@
           <p>Eşleştiğinizde tüm halkalarınız ve ilerlemeniz birbirinize görünür. Herkes kendi halkalarını düzenler.</p>
           <button id="invite" class="primary">Davet oluştur</button>
           <label id="issued" hidden>Tek kullanımlık davet · 24 saat<input readonly id="invitation"></label>
-          <label>Davetin var mı?<input id="code" placeholder="Davet kodu"></label>
+          <button id="copyInvite" hidden>Kodu kopyala</button>
+          <label>Davetin var mı?<input id="code" placeholder="Davet kodu" required pattern="[a-fA-F0-9]{24}" title="24 karakterlik davet kodunu gir." autocapitalize="none" autocomplete="off" spellcheck="false"></label>
           <button id="join">Çift zincirine katıl</button>
         </section>
         <div id="scores"></div>

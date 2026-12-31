@@ -79,3 +79,31 @@ test('İki hesap, davet, çevrimdışı geri alma ve ayrılma',async t=>{
   assert.equal((await post(c,'join',{code:next.invite})).received,false)
   await post(a,'sync',{rows:rows.slice(1)},400)
 })
+
+test('Eşin yeni halka eklemesi seçili halkanın kimliğini değiştirmez',async t=>{
+  const server=await service({url:'file:'+await mkdtemp(tmpdir()+'/zk-')+'/refs.sqlite'})
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  async function post(key,action,values={}){
+    const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/sync',{
+      method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},
+      body:JSON.stringify({action,...values})})
+    const data=await res.json()
+    assert.equal(res.status,200,data.error)
+    return data
+  }
+  const {key:a}=await post('','register',{email:'a@example.invalid',password:'123',rows})
+  const {key:b}=await post('','register',{email:'b@example.invalid',password:'123'})
+  const {invite:code}=await post(a,'invite')
+  const joined=await post(b,'join',{code})
+  const [ref]=joined.partnerRefs
+  assert.ok(ref)
+  const extra=rows.map(row=>row.with(0,'other-writer').with(2,'another'))
+  await post(a,'sync',{rows:extra})
+  const next=await post(b,'sync')
+  assert.equal(next.partnerRefs[1],ref)
+  assert.notEqual(next.partnerRefs[0],ref)
+  assert.equal(next.partner.length,2)
+  await post(b,'leave')
+  assert.equal((await post(b,'sync')).partnerRefs,undefined)
+})

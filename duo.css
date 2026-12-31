@@ -2,9 +2,8 @@
 #homeMode{display:flex;align-items:center;justify-content:space-between;margin-block:12px 4px}
 #homeDate{font-size:clamp(13px,3.6vw,16px);color:var(--muted);font-weight:510}
 #modes{display:flex;background:var(--line);padding:3px;border-radius:14px}
-#modes button{height:34px;min-width:64px;padding-inline:10px;font-size:14px;font-weight:570;border-radius:11px;color:var(--muted)}
+#modes button{height:40px;min-width:64px;padding-inline:10px;font-size:14px;font-weight:570;border-radius:11px;color:var(--muted)}
 #modes [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #1111}
-body:not(.dual) #homeMode{justify-content:center}
 body.dual main :is(.intro,#scene,#controls,#note){display:none!important}
 body.dual:not(.overview) main{
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
@@ -86,4 +85,38 @@ body.dual:not(.overview) main{
   body.dual :is(#rings,#pair){background:transparent;border-color:transparent;color:var(--ink)}
   body.dual :is(#rings,#pair):hover{background:var(--soft)}
   body.dual #tools .icon:not(#pair){color:var(--muted)}
+}
+/* Keep controls stationary when switching views or changing goals. */
+.duoNames>div,.duoNames button,.duoNames button span{min-width:0}
+.duoNames button{line-height:1.2;min-height:2.55em}
+#theirPick.complete:before{content:'✓';color:var(--accent)}
+#myDone.marked{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#myDone.marked svg{color:var(--accent)}
+#duoButtons button{padding:5px 6px}
+#duoStats{line-height:1.6}
+#links button:focus-visible{outline-offset:0}
+#partnerList .ringRow,#scores article,#signedIn{min-width:0;overflow-wrap:anywhere}
+#code,#invitation{font-variant-numeric:tabular-nums}
+#cloud #copyInvite{color:var(--accent)}
+@media(max-width:360px){
+  #duo,#homeMode{width:calc(100% - 24px)}
+  #duoButtons button{width:94%;gap:4px}
+  #sharedDays{margin-inline:0}
+}
+body:not(.overview) #homeMode:not([hidden]) + main #when #date,
+body:not(.overview) #homeMode:not([hidden]) + main #when :is(svg,b){display:none}
+@media(max-width:760px) and (orientation:portrait){
+  #homeMode:not([hidden]) + main #when{display:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+  body:not(.overview,.dual) #controls{flex:none}
+  body:not(.overview,.dual) #action{order:-1}
+  body:not(.overview,.dual) #scene{min-height:clamp(218px,calc(100svh - 365px),370px);flex:none;height:clamp(218px,calc(100svh - 365px),370px)}
+  body:not(.overview,.dual) main{gap:10px}
+}
+@media(max-height:610px) and (orientation:portrait){
+  body:not(.overview,.dual) #controls{padding-top:10px}
+  body:not(.overview,.dual) #action{min-height:44px}
+  #homeMode{margin-block:4px 0}
+  #sharedDays summary{padding-block:14px}
 }

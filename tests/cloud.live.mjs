@@ -52,6 +52,8 @@ test('Turso üzerinden iki hesabı eşleştir, ilerlemeyi oku ve deneme kayıtla
   const {invite}=await post(a.key,'invite')
   const joined=await post(b.key,'join',{code:invite})
   assert.deepEqual(joined.partner,a.mine)
+  assert.equal(joined.partnerRefs.length,joined.partner.length)
+  assert.deepEqual((await post(b.key,"sync")).partnerRefs,joined.partnerRefs)
   assert.deepEqual((await post(a.key,'sync')).partner,[])
   assert.deepEqual((await post(a.key,'sync')).rows.sort(),rows.sort())
   assert.equal((await post(a.key,'heart')).sent,true)

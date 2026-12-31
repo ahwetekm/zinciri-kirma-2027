@@ -112,7 +112,10 @@ export async function openSync(config) {
       result.day=day
       result.mine=stats(result.rows,day)
       if(peer){
-        result.partner=stats(await get(peer),day)
+        const shared=await get(peer)
+        result.partner=stats(shared,day)
+        // Same insertion order as stats(), without exposing account or device IDs.
+        result.partnerRefs=[...new Set(shared.map(row=>row[2]))].map(id=>hash(JSON.stringify([me,peer,id])))
         const hearts=await run('SELECT sender FROM zk_hearts WHERE day=? AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))',day,me,peer,peer,me)
         result.sent=hearts.some(row=>row.sender===me)
         result.received=hearts.some(row=>row.sender===peer)

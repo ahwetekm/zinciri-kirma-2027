@@ -194,6 +194,13 @@ function drawDial() {
 }
 
 function updateClock(left) {
+  if(document.body.classList.contains('dual')){
+    if(!$('sharedDays').open) return;
+    const seconds=Math.max(0,startDay-today-1)*86400+left;
+    const time=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':');
+    $('duoTime').textContent=(today<startDay?'Başlangıca ':'Günün bitimine ')+time;
+    return;
+  }
   if (!$('progress')) return;
   const elapsed = 86400-left;
   if (today<startDay) {
@@ -202,13 +209,15 @@ function updateClock(left) {
     $('leadDays').textContent=Math.floor(seconds/86400)+' gün';
     left=seconds%86400;
   }
-  $('duoTime').textContent=(today<startDay?'Başlangıca ':'Günün bitimine ')+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(pad).join(':');
   $('digits').innerHTML = [Math.floor(left/3600), Math.floor(left/60)%60, left%60]
     .map(n=>[...pad(n)].map(d=>'<span>'+d+'</span>').join('')).join('<i>:</i>');
   $('progress').setAttribute('stroke-dasharray',elapsed+' 86400');
   $('hand').setAttribute('transform','rotate('+(elapsed/240)+')');
 }
 
+function weekLabel(count,target){
+  return Math.min(count,target)+'/'+target+(count>target?' (+'+(count-target)+')':'');
+}
 function drawWeekDetails() {
   const days=Object.keys(state.days).map(Number)
     .filter(n=>state.days[n] && n>=state.start && n<=today).sort((a,b)=>a-b);
@@ -221,7 +230,7 @@ function drawWeekDetails() {
   $('runNow').textContent=streak()+' gün';
   $('runAll').textContent=days.length+' gün';
   $('weekRange').textContent=range(selected);
-  $('weekScore').textContent=progress(state,selected)+' / '+threshold(state)+' gün';
+  $('weekScore').textContent=weekLabel(progress(state,selected),threshold(state))+' gün';
   $('weekBack').disabled=selected<=startDay;
   $('weekNext').disabled=weekEnd(selected)>=jan1(10000)-1;
 }
@@ -350,10 +359,14 @@ function render() {
   $('near').inert = overview;
   $('far').inert = !overview;
   $('zoom').innerHTML = overview ? icon('contract')+(today<startDay?'Başlangıca dön':'Bu haftaya dön') : icon('expand')+'Tüm zinciri gör';
+  document.dispatchEvent(new Event('chain-render'));
+  if(document.body.classList.contains('dual')){
+    updateClock(localTime().left);
+    return;
+  }
   if (overview) drawYear();
   else drawWeek();
   renderNote();
-  document.dispatchEvent(new Event('chain-render'));
 }
 // Keep the selected week under the camera while changing scale.
 const reducedMotion = () => data.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -393,6 +406,7 @@ function switchView(out) {
 }
 function openWeek(m) {
   selected=m;
+  document.querySelector('main').scrollTop=0;
   if (overview) return switchView(false);
   render();
 }
@@ -409,9 +423,8 @@ $('scene').onclick = e => {
   const target=e.target.closest('[data-week]');
   if (!target) return;
   openWeek(Number(target.dataset.week));
-  const available=selected<=today;
-  if (available) showArchive();
-  else ($('action').hidden?$('zoom'):$('action')).focus({preventScroll:true});
+  const focus=document.body.classList.contains('dual')?'myPick':$('action').hidden?'edit':'action';
+  $(focus).focus({preventScroll:true});
 };
 $('map').onkeydown = e => {
   if (e.key==='Enter'||e.key===' ') {
@@ -453,7 +466,7 @@ function animateCheckIn(done){
     {transform:'rotate(9deg) scale(1.22)'},{transform:'none'}],720,100);
   play($('streak'),rise,480,140);
 }
-$('action').onclick = () => {
+$('action').onclick = $('myDone').onclick = () => {
   const {day} = localTime();
   if (today !== day || selected !== currentWeek()) {
     today = day;
@@ -627,6 +640,7 @@ function showArchive(){
 $('readWeek').onclick=showArchive;
 $('archive').addEventListener('close',()=>$('entries').replaceChildren());
 
+$('sharedDays').addEventListener('toggle',()=>updateClock(localTime().left));
 function tick() {
   const {day,left}=localTime();
   if (day!==today) {
@@ -636,7 +650,7 @@ function tick() {
     if (follow && !$('archive').open) selected=currentWeek();
     render();
   }
-  if (!overview) updateClock(left);
+  if (!overview && !document.hidden) updateClock(left);
 }
 window.addEventListener('storage', e=>{
   if ((e.key===storeKey || !e.key) && !volatile) {
