@@ -6,6 +6,7 @@
     $('cloudTitle').textContent='Birlikte';
     $('pair').onclick=()=>{
       $('cloudStatus').textContent='';
+      if(!state) return $('emptyCreate').click();
       $('sharePreview').textContent=state.goal+' · '+range(currentWeek())+'\n'+
         progress(state,currentWeek())+'/'+threshold(state)+' gün · '+streak()+' günlük seri';
       $('shareWeek').textContent=navigator.share?'İlerlememi paylaş':'Özeti kopyala';
@@ -146,10 +147,13 @@
       const initial=JSON.stringify(local.items);
       const empty=action==='login' && initial===JSON.stringify(fresh().items);
       const theme=action==='register' || (account && local.themePending) ? local.theme : undefined;
-      const rows=empty?[]:events(local.items,account?.rows||[]);
+      const previous=account?.rows||[];
+      const removed=new Set(local.deleted||[]);
+      const deleted=previous.filter(r=>r[3]==='start'&&removed.has(r[2])).map(r=>[r[2],r[0]]);
+      const rows=empty?[]:events(local.items,previous.filter(r=>!removed.has(r[2])));
       const response=await fetch('/api/sync',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-        body:JSON.stringify({action,rows,theme,code:$('code').value.trim(),
+        body:JSON.stringify({action,rows,deleted,theme,code:$('code').value.trim(),
           ...(auth?{email:$('email').value,password:$('password').value}:{})}),
         signal:AbortSignal.timeout(20000),redirect:'error'
       });
@@ -178,10 +182,15 @@
         return;
       }
       const incoming=materialize(result.rows);
+      const cleared=!incoming.length && result.deleted?.length;
+      if(cleared) latest.items=[];
+      const pendingDeletes=(latest.deleted||[]).filter(id=>!result.deleted?.includes(id) && !incoming.some(item=>item.id===id));
+      const removedChanged=pendingDeletes.length!==(latest.deleted||[]).length;
+      if(removedChanged) latest.deleted=pendingDeletes;
       const itemsChanged=incoming.length && JSON.stringify(incoming)!==initial;
       const pending=latest.themePending && latest.theme!==theme && action!=='login';
       const updateTheme=!pending && result.theme && (latest.theme!==result.theme || latest.themePending);
-      if(itemsChanged || updateTheme){
+      if(itemsChanged || updateTheme || (cleared && initial!=='[]') || removedChanged){
         if(itemsChanged) latest.items=incoming;
         if(updateTheme){ latest.theme=result.theme; delete latest.themePending; }
         data=latest;

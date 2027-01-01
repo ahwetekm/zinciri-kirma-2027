@@ -504,3 +504,15 @@ main{flex:1 1 0;min-height:0;min-width:0;overflow:clip}
 .pairWeek .done b{color:var(--orange)}
 .pairWeek .miss b{color:var(--red)}
 .pairWeek .now{color:var(--ink)}
+
+.ringEntry{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px}
+.ringEntry .ringRow{min-width:0;overflow-wrap:anywhere}
+.removeRing{color:var(--muted);width:44px;height:44px;border-radius:14px}
+.removeRing:hover,.removeRing:focus-visible{color:var(--red);background:var(--surface)}
+.removeRing svg{width:19px;height:19px}
+body.noRings .streak,body.noRings main>:is(.intro,#scene,#controls,#note){display:none!important}
+body.noRings:not(.overview) main{display:flex;align-items:center;justify-content:center;width:100%}
+#emptyHome{text-align:center}
+#emptyHome h2{font-size:22px;margin:0 0 20px}
+#emptyCreate{padding:14px 24px}
+#tabYear:disabled{opacity:.4}

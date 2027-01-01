@@ -70,6 +70,7 @@
       shortDate(dayFocus)+' · Ben '+markName[left[i]]+(peer()?' · Eşim '+markName[right[i]]:'');
   }
   function renderDuo(){
+    if(!state) return;
     const home=!overview&&selected===currentWeek();
     const enabled=home&&root.dataset.mode==='duo';
     root.classList.toggle('dual',enabled);

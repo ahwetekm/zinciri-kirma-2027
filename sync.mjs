@@ -55,6 +55,7 @@ export async function openSync(config) {
   const db=createClient(config)
   await db.batch([
     ...schema,
+    'CREATE TABLE IF NOT EXISTS zk_deleted(owner TEXT,target TEXT,PRIMARY KEY(owner,target))',
     'CREATE TABLE IF NOT EXISTS zk_hearts(sender TEXT PRIMARY KEY,recipient TEXT NOT NULL,day INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS zk_preferences(owner TEXT PRIMARY KEY,theme TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS zk_users(id TEXT PRIMARY KEY,peer TEXT UNIQUE,invite TEXT UNIQUE,expires INTEGER)',
@@ -65,6 +66,10 @@ export async function openSync(config) {
     const {action='sync',code,rows=[]}=body
     check(['register','login','logout','sync','heart','invite','join','leave'].includes(action),'Uygulamayı güncelle ve e-posta ile giriş yap.')
     validate(rows)
+    // Only a device that has seen this specific creation can remove it.
+    const deleted=body.deleted??[]
+    check(Array.isArray(deleted) && deleted.every(pair=>Array.isArray(pair) && pair.length===2 &&
+      pair.every(v=>typeof v==='string' && v.length>0 && v.length<=100)))
     const auth=await credentials(db,action,body,ip)
     const tx=await db.transaction('write')
     const run=async(sql,...args)=>(await tx.execute({sql,args})).rows
@@ -98,12 +103,22 @@ export async function openSync(config) {
         await run('DELETE FROM zk_hearts WHERE sender=? OR recipient=?',me,me)
         await run('UPDATE zk_users SET peer=NULL,invite=NULL WHERE id=? OR peer=?',me,me)
       }
-      if(rows.length) await run(`INSERT INTO zk_state
+      if(deleted.length){
+        await run(`INSERT OR IGNORE INTO zk_deleted
+          SELECT s.owner,s.target FROM zk_state s JOIN json_each(?) d
+          ON s.target=json_extract(d.value,'$[0]') AND s.writer=json_extract(d.value,'$[1]')
+          WHERE s.owner=? AND s.field='start'`,JSON.stringify(deleted),me)
+        await run('DELETE FROM zk_state WHERE owner=? AND target IN (SELECT target FROM zk_deleted WHERE owner=?)',me,me)
+      }
+      result.deleted=(await run('SELECT target FROM zk_deleted WHERE owner=?',me)).map(row=>row.target)
+      const removed=new Set(result.deleted)
+      const live=rows.filter(row=>!removed.has(row[2]))
+      if(live.length) await run(`INSERT INTO zk_state
         SELECT ?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),
           json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]')
         FROM json_each(?) WHERE true ON CONFLICT(owner,target,field,day) DO UPDATE SET
           writer=excluded.writer,tick=excluded.tick,value=excluded.value
-          WHERE (excluded.tick,excluded.writer)>(zk_state.tick,zk_state.writer)`,me,JSON.stringify(rows))
+          WHERE (excluded.tick,excluded.writer)>(zk_state.tick,zk_state.writer)`,me,JSON.stringify(live))
       const [{peer,pending}]=await run('SELECT peer,invite IS NOT NULL AND expires>? AS pending FROM zk_users WHERE id=?',Date.now(),me)
       result.pending=!!pending
       const get=async id=>(await run('SELECT writer,tick,target,field,day,value FROM zk_state WHERE owner=? ORDER BY target,day',id))

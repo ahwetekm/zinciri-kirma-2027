@@ -49,7 +49,7 @@ function fresh(old={}) {
 function read(){
   try {
     const stored=JSON.parse(localStorage.getItem(storeKey));
-    if(stored?.items?.length) return stored;
+    if(Array.isArray(stored?.items)) return stored;
     return fresh(JSON.parse(localStorage.getItem('zinciri-kirma.v1'))||{});
   } catch {
     volatile=true;
@@ -58,16 +58,16 @@ function read(){
   }
 }
 let data=read()||fresh();
-const activeItem=()=>data.items.find(item=>item.id===data.active)||data.items[0];
+const activeItem=()=>data.items.find(item=>item.id===data.active)||data.items[0]||null;
 let state=activeItem();
-function refresh(id=state.id){
+function refresh(id=state?.id){
   if(!volatile) data=read()||data;
   data.active=id;
   state=activeItem();
 }
 function save(){
   try {
-    data.active=state.id;
+    data.active=state?.id??null;
     if(!volatile) {
       localStorage.setItem(storeKey,JSON.stringify(data));
       document.dispatchEvent(new Event('chain-change'));
@@ -155,7 +155,7 @@ function segments(m, r, w, palette, raysAt = r * 1.28, example = -1, rotation = 
     const key = example < 0 ? status(monday(m)+i,yearOf(m)) : i < example ? 'done' : 'idle';
     const color = palette[key];
     const tip = key === 'now' ? w * 1.12 : w;
-    const slices=state.type==='daily' && example<0 ? 7 : 4;
+    const slices=state?.type==='daily' && example<0 ? 7 : 4;
     if (i < slices) {
       const step=360/slices;
       const gap = (w/r)*30 + (r>100 ? 1.8 : 3.4);
@@ -340,6 +340,20 @@ function drawYear() {
 
 function render() {
   setTheme();
+  document.body.classList.toggle('noRings',!state);
+  $('emptyHome').hidden=!!state;
+  $('editSettings').hidden=$('tabYear').disabled=!state;
+  if(!state){
+    overview=false;
+    document.body.classList.remove('dual','overview','waiting');
+    $('duo').hidden=$('homeMode').hidden=true;
+    $('tabYear').removeAttribute('aria-current');
+    $('tabToday').setAttribute('aria-current','page');
+    if($('collection').open) renderList();
+    if($('archive').open) $('archive').close();
+    if($('partnerGoals').open) $('partnerGoals').close();
+    return;
+  }
   document.body.classList.toggle('waiting',!overview && today<startDay && selected===currentWeek());
   $('launch').hidden=true;
   $('legend').querySelector('.now').textContent=today<startDay?'Başlangıç':'Bugün';
@@ -412,7 +426,7 @@ function openWeek(m) {
 }
 $('home').onclick = e => {e.preventDefault();openWeek(currentWeek())};
 $('zoom').onclick = () => {
-  if (overview) return openWeek(currentWeek());
+  if (!state || overview) return openWeek(currentWeek());
   year=yearOf(selected);
   switchView(true);
 };
@@ -472,8 +486,9 @@ $('action').onclick = $('myDone').onclick = () => {
     today = day;
     return openWeek(currentWeek());
   }
+  const target=state?.id;
   refresh();
-  if (day<state.start) return;
+  if (!state || state.id!==target || day<state.start) return render();
   if (state.days[today]) delete state.days[today];
   else state.days[today]=true;
   save();
@@ -495,7 +510,7 @@ function renderList(){
     const total=Object.keys(item.days).filter(d=>+d>=Math.max(item.start,jan1(yearOf(day))) && +d<=today && item.days[d]).length;
     const row=document.createElement('button');
     row.className='ringRow';
-    row.setAttribute('aria-pressed',String(item.id===state.id));
+    row.setAttribute('aria-pressed',String(item.id===state?.id));
     row.innerHTML='<span class="rowHead"><strong></strong><b></b></span><span class="rowProgress"></span><span class="rowStats"></span>';
     row.querySelector('strong').textContent=item.goal;
     row.querySelector('b').textContent=typeName(item)+' · '+Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'');
@@ -507,7 +522,26 @@ function renderList(){
       $('collection').close();
       openWeek(currentWeek());
     };
-    $('ringList').append(row);
+    const remove=document.createElement('button');
+    remove.className='removeRing';
+    remove.setAttribute('aria-label',item.goal+' zincirini sil');
+    remove.title='Zinciri sil';
+    remove.innerHTML=icon('trash');
+    remove.onclick=()=>{
+      if(!confirm('“'+item.goal+'” zinciri ve tüm ilerlemesi silinsin mi? Eşitlenen cihazlardan da kaldırılır. Bu işlem geri alınamaz.')) return;
+      refresh();
+      data.items=data.items.filter(r=>r.id!==item.id);
+      data.deleted=[...new Set([...(data.deleted||[]),item.id])];
+      state=activeItem();
+      save();
+      $('collection').close();
+      openWeek(currentWeek());
+      $('notice').textContent='Zincir silindi.';
+    };
+    const group=document.createElement('div');
+    group.className='ringEntry';
+    group.append(row,remove);
+    $('ringList').append(group);
   }
 }
 $('rings').onclick=()=>{
@@ -529,13 +563,15 @@ function openEditor(create){
   $('name').select();
 }
 $('newRing').onclick=()=>{ $('collection').close();openEditor(true); };
+$('emptyCreate').onclick=()=>openEditor(true);
 $('edit').onclick=()=>openEditor(false);
 setupSettings();
 $('form').onsubmit=e=>{
   e.preventDefault();
   const goal=$('name').value.trim(),type=$('form').elements.type.value;
   if(!goal) return;
-  refresh(editingId||state.id);
+  refresh(editingId||state?.id);
+  if(editingId && state?.id!==editingId){ $('prefs').close();render();return; }
   if(editingId){
     state.goal=goal;
     state.type=type;
@@ -650,7 +686,7 @@ function tick() {
     if (follow && !$('archive').open) selected=currentWeek();
     render();
   }
-  if (!overview && !document.hidden) updateClock(left);
+  if (state && !overview && !document.hidden) updateClock(left);
 }
 window.addEventListener('storage', e=>{
   if ((e.key===storeKey || !e.key) && !volatile) {
